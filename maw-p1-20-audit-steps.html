@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Write Section 1 of the Discovery Report: What You'll Do</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Text:ital@0;1&family=Inter:ital,wght@0,400;0,600;0,700;0,800;1,400;1,700&display=swap" rel="stylesheet">
+<style>
+  :root { --black: #000000; --white: #FFFFFF; --gray: #E4E4E4; --soft: #F4F4F4; --blue-50: #E8F3FA; --blue-200: #8DC8E8; --blue: #0057B8; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--white); }
+  body { font-family: 'Inter', sans-serif; color: var(--black); }
+  .serif { font-family: 'DM Serif Text', serif; font-weight: 400; }
+  /* Canvas is designed at 600px tall; its width stretches to fill the embed (set by the script) */
+  .canvas { position: absolute; top: 0; left: 0; width: 800px; height: 600px; transform-origin: top left; background: var(--white); overflow: hidden; }
+  .topbar { position: absolute; top: 0; left: 0; right: 0; height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; z-index: 6; }
+  .topleft, .topright { display: flex; align-items: center; gap: 12px; }
+  .dots { display: flex; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--white); border: 1.5px solid var(--black); transition: all .3s; }
+  .dot.done { background: var(--gray); }
+  .dot.now { background: var(--black); transform: scale(1.3); }
+  .restart { font-family: 'Inter', sans-serif; font-size: 16px; font-weight: 600; background: var(--white); border: 1.5px solid var(--black); color: var(--black); border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+  .restart:hover { background: var(--gray); }
+  .slide { position: absolute; inset: 0; padding: 70px 40px 30px; opacity: 0; pointer-events: none; transition: opacity .45s ease; overflow: hidden; }
+  .slide.active { opacity: 1; pointer-events: auto; }
+  .auto { opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .5s ease; }
+  .slide.active .auto { opacity: 1; transform: none; }
+  .d1 { transition-delay: .4s !important; } .d2 { transition-delay: .9s !important; } .d3 { transition-delay: 1.4s !important; } .d4 { transition-delay: 1.9s !important; } .d5 { transition-delay: 2.4s !important; }
+  a { color: var(--black); text-decoration: underline; text-decoration-color: var(--blue); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+  a:hover { color: var(--blue); }
+  p, li { font-size: 25px; line-height: 1.42; }
+  .pad { margin-right: 104px; }
+  .kick { font-size: 25px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--blue); }
+  .stmt { font-family: 'DM Serif Text', serif; font-size: 40px; line-height: 1.15; }
+  .stmt b, .hl { font-weight: 400; color: var(--blue); }
+  .fwd { position: absolute; right: 30px; bottom: 28px; width: 84px; height: 84px; border-radius: 50%; border: 3px solid var(--black); background: var(--blue); cursor: pointer; z-index: 7; display: flex; align-items: center; justify-content: center; animation: bob 1.4s ease-in-out infinite; box-shadow: 0 6px 0 var(--black); transition: opacity .3s; }
+  .fwd:hover { background: var(--black); }
+  @keyframes bob { 0%,100% { transform: translateX(0); } 50% { transform: translateX(9px); } }
+  .back { width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--black); background: var(--white); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: opacity .3s; }
+  .back:hover { background: var(--gray); }
+  .hidden { opacity: 0 !important; pointer-events: none !important; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
+  .hand { position: absolute; width: 62px; height: 68px; z-index: 8; pointer-events: none; animation: tap 1.4s ease-in-out infinite; transition: opacity .3s; opacity: 0; right: 22px; bottom: 6px; }
+  .hand.on-gate { right: auto; bottom: auto; }
+  @keyframes tap { 0%,100% { transform: translate(0,0) rotate(-12deg); } 50% { transform: translate(-6px,-10px) rotate(-12deg); } }
+  /* video slides: the clip takes most of the slide */
+  .vslide { display: flex; flex-direction: column; gap: 14px; padding-bottom: 26px; }
+  .vwrap { flex: 1; min-height: 0; display: flex; justify-content: center; padding-right: 104px; }
+  .video { height: 100%; max-width: 100%; aspect-ratio: 16 / 9; border: 4px solid var(--black); border-radius: 18px; overflow: hidden; background: var(--blue-50); box-shadow: 8px 8px 0 var(--blue); }
+  .video iframe { width: 100%; height: 100%; border: 0; display: block; }
+  /* a big statement that slams in */
+  .slam { opacity: 0; transform: scale(1.14); transition: opacity .45s ease, transform .6s cubic-bezier(.3,1.4,.5,1); }
+  .slide.active .slam { opacity: 1; transform: none; }
+  /* a heading that moved inside a widget, shown as a dropped title card */
+  .title-card { align-self: flex-start; font-family: 'DM Serif Text', serif; font-size: 36px; line-height: 1.1; padding: 12px 22px; border: 3px solid var(--black); border-radius: 14px; background: var(--blue-50); box-shadow: 7px 7px 0 var(--blue); opacity: 0; transform: translateY(-70px) rotate(-3deg); transition: opacity .3s ease .15s, transform .6s cubic-bezier(.3,1.5,.5,1) .15s; }
+  .slide.active .title-card { opacity: 1; transform: rotate(-1deg); }
+  @keyframes popin { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: scale(1); } }
+  @keyframes shake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-6px,3px); } 50% { transform: translate(5px,-3px); } 75% { transform: translate(-3px,2px); } }
+
+  .col { display: flex; flex-direction: column; gap: 14px; padding-bottom: 24px; }
+  .sh { display: flex; align-items: center; gap: 14px; }
+  .sh .n { flex: none; min-width: 56px; height: 56px; padding: 0 8px; border-radius: 14px; border: 3px solid var(--black); background: var(--white); box-shadow: 4px 4px 0 var(--blue-200); display: flex; align-items: center; justify-content: center; font-family: 'DM Serif Text', serif; font-size: 32px; }
+  .sh h3 { font-family: 'DM Serif Text', serif; font-weight: 400; font-size: 34px; line-height: 1.1; }
+  .spacer { flex: 1; }
+  .callout { border: 3px solid var(--black); border-radius: 18px; padding: 14px 18px; background: var(--blue-50); box-shadow: 7px 7px 0 var(--blue); }
+  .vs { display: inline-flex; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 50%; border: 3px solid var(--black); background: var(--blue); color: var(--white); font-family: 'DM Serif Text', serif; font-size: 25px; flex: none; }
+  .lab { font-size: 25px; font-weight: 700; line-height: 1.2; text-align: center; }
+  .pop-in { opacity: 0; transform: scale(.4); }
+  .slide.active .pop-in { animation: popin2 .5s cubic-bezier(.3,1.6,.5,1) forwards; }
+  @keyframes popin2 { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
+
+  .help { position: relative; display: flex; gap: 12px; padding-right: 110px; }
+  .hbtn { font: inherit; font-size: 16px; font-weight: 700; padding: 9px 16px; border-radius: 999px; border: 2.5px solid var(--black); background: var(--white); cursor: pointer; }
+  .hbtn[aria-expanded="true"] { background: var(--black); color: var(--white); }
+  .pop { position: absolute; left: 0; right: 110px; bottom: calc(100% + 10px); display: grid; grid-template-columns: 34px 1fr; gap: 10px; padding: 12px 16px; border-radius: 14px; font-size: 25px; line-height: 1.38; background: var(--white); opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .25s, transform .25s; box-shadow: 0 8px 24px rgba(0,0,0,.15); z-index: 4; }
+  .pop.check { border: 3px solid var(--black); } .pop.stuck { border: 3px dashed var(--black); }
+  .pop.show { opacity: 1; transform: none; pointer-events: auto; }
+
+  .slide, .page { font-size: 25px; line-height: 1.42; }
+  .tplbtn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: var(--white); border: 2.5px solid var(--black); color: var(--black); font-size: 16px; font-weight: 800; text-decoration: none; box-shadow: 0 3px 0 var(--blue); white-space: nowrap; }
+  .tplbtn:hover { background: var(--black); color: var(--white); }
+  .tplbtn:hover svg path, .tplbtn:hover svg line { stroke: var(--white); }
+  .s1 { display: flex; flex-direction: column; justify-content: center; gap: 16px; padding-bottom: 30px; }
+  .art { display: flex; justify-content: center; align-items: center; margin-right: 104px; }
+  .art svg { max-height: 150px; width: auto; max-width: 100%; }
+  .check { display: grid; grid-template-columns: 34px 1fr; gap: 10px; padding: 12px 16px; border: 3px solid var(--black); border-radius: 14px; font-size: 25px; line-height: 1.38; background: var(--blue-50); }
+  .where { align-self: flex-start; font-size: 25px; font-weight: 700; padding: 4px 14px; border-radius: 999px; border: 2.5px solid var(--black); background: var(--blue-50); color: var(--blue); }
+  .bul { display: flex; flex-direction: column; gap: 8px; margin-right: 104px; }
+  .bul li { list-style: none; position: relative; padding-left: 34px; line-height: 1.32; }
+  .bul li::before { content: ''; position: absolute; left: 6px; top: 12px; width: 13px; height: 13px; border-radius: 4px; background: var(--blue); border: 2px solid var(--black); }
+  .quote { border-left: 8px solid var(--blue); padding: 6px 0 6px 20px; margin-right: 104px; font-family: 'DM Serif Text', serif; font-size: 34px; line-height: 1.2; }
+  .attr { font-size: 25px; margin-right: 104px; }
+  .tabs3 { display: flex; flex-wrap: wrap; gap: 10px; margin-right: 104px; }
+  .tab3 { font: inherit; font-size: 25px; font-weight: 800; padding: 6px 16px; border-radius: 999px; border: 3px solid var(--black); background: var(--white); cursor: pointer; }
+  .tab3[aria-selected="true"] { background: var(--blue); color: var(--white); }
+  .pane3 { display: none; } .pane3.on { display: flex; }
+  .card3 { flex-direction: column; gap: 10px; border: 3px solid var(--black); border-radius: 18px; padding: 12px 16px; background: var(--blue-50); box-shadow: 7px 7px 0 var(--blue); margin-right: 104px; }
+  .fld b { display: block; font-size: 25px; font-weight: 800; color: var(--blue); line-height: 1.2; }
+  .fld span { line-height: 1.32; }
+  .bubble { border: 3px solid var(--black); border-radius: 18px 18px 18px 4px; padding: 12px 16px; background: var(--blue-50); font-style: italic; font-size: 25px; line-height: 1.4; margin-right: 104px; }
+  .copy[aria-pressed="true"] { background: var(--blue); color: var(--white); }
+  .copyrow { display: flex; gap: 12px; align-items: center; }
+  .tb { border-collapse: separate; border-spacing: 0; margin-right: 104px; width: calc(100% - 104px); }
+  .tb th, .tb td { border: 2.5px solid var(--black); padding: 8px 10px; font-size: 25px; line-height: 1.25; text-align: left; vertical-align: top; }
+  .tb th { background: var(--blue-50); } .tb th.new { background: var(--blue); color: var(--white); }
+  .ppl { display: flex; justify-content: center; gap: 22px; margin-right: 104px; }
+  .ppl svg { height: 150px; width: auto; }
+  .ppl .bub { opacity: 0; transform: scale(.3); transform-origin: 50% 80%; }
+  .slide.active .ppl .bub { animation: popin2 .5s cubic-bezier(.3,1.6,.5,1) forwards; }
+  .slide.active .ppl .pp:nth-child(1) .bub { animation-delay: .5s; } .slide.active .ppl .pp:nth-child(2) .bub { animation-delay: .8s; } .slide.active .ppl .pp:nth-child(3) .bub { animation-delay: 1.1s; } .slide.active .ppl .pp:nth-child(4) .bub { animation-delay: 2.4s; }
+  .ai-line { font-size: 25px; line-height: 1.38; margin-right: 104px; }
+
+  .op { display: flex; gap: 22px; padding-bottom: 30px; }
+  .op.top { flex-direction: column; justify-content: center; }
+  .op.bottom { flex-direction: column-reverse; justify-content: center; }
+  .op.left { flex-direction: row-reverse; align-items: center; }
+  .op.right { flex-direction: row; align-items: center; }
+  .op.center { flex-direction: column; justify-content: center; align-items: center; }
+  .op .txt { display: flex; flex-direction: column; gap: 16px; }
+  .op.left .txt, .op.right .txt { flex: 1; min-width: 0; }
+  .op.top .txt, .op.bottom .txt { margin-right: 104px; }
+  .op .stmt { font-size: 44px; line-height: 1.14; }
+  .op .stmt.long { font-size: 38px; }
+  .scene { position: relative; flex: none; }
+  .op.top .scene, .op.bottom .scene { align-self: center; margin-right: 104px; }
+  .hookrest { margin-right: 0; }
+  .u { position: absolute; }
+  @keyframes p_pop { from { opacity: 0; transform: scale(.2); } to { opacity: 1; transform: scale(1); } }
+  @keyframes p_up { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
+  @keyframes p_fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes p_draw { to { stroke-dashoffset: 0; } }
+  @keyframes p_bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  @keyframes p_stamp { 0% { opacity: 0; transform: scale(2.4) rotate(-14deg); } 60% { opacity: 1; transform: scale(.9) rotate(-6deg); } 100% { opacity: 1; transform: scale(1) rotate(-6deg); } }
+  @keyframes p_shake { 0%,100% { transform: translate(0,0) rotate(0); } 20% { transform: translate(-5px,2px) rotate(-3deg); } 40% { transform: translate(5px,-2px) rotate(3deg); } 60% { transform: translate(-4px,1px) rotate(-2deg); } 80% { transform: translate(3px,-1px) rotate(2deg); } }
+
+  .sl { padding: 66px 40px 26px; }
+  .q-col { display: flex; flex-direction: column; gap: 12px; }
+  .q-col p { line-height: 1.36; }
+  .q-pad { margin-right: 104px; }
+  .q-chip { align-self: flex-start; font-family: 'DM Serif Text', serif; font-size: 30px; line-height: 1.1; padding: 8px 18px; border: 3px solid var(--black); border-radius: 12px; background: var(--blue-50); box-shadow: 6px 6px 0 var(--blue); opacity: 0; transform: translateY(-50px) rotate(-3deg); transition: opacity .3s ease .1s, transform .55s cubic-bezier(.3,1.5,.5,1) .1s; }
+  .slide.active .q-chip { opacity: 1; transform: rotate(-1deg); }
+  .q-tag { align-self: flex-start; font-size: 25px; font-weight: 700; padding: 3px 14px; border-radius: 999px; border: 2.5px solid var(--black); background: var(--blue-50); color: var(--blue); }
+  .q-grid { display: grid; gap: 20px; align-items: center; }
+  .q-qt { border-left: 8px solid var(--blue); padding: 2px 0 2px 16px; font-family: 'DM Serif Text', serif; font-size: 32px; line-height: 1.18; }
+  .q-qt b { color: var(--blue); font-weight: 400; }
+  .q-tick { display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: start; }
+  .q-tick .ic { font-size: 30px; line-height: 1.15; opacity: 0; } .slide.active .q-tick .ic { animation: p_stamp .4s ease forwards; }
+  .q-tick span:last-child { line-height: 1.3; }
+  .q-strike { position: relative; display: inline-block; }
+  .q-strike::after { content: ''; position: absolute; left: -4px; right: -4px; top: 52%; height: 5px; background: var(--black); transform: scaleX(0); transform-origin: left; }
+  .slide.active .q-strike::after { animation: q_strike .4s ease forwards; animation-delay: inherit; }
+  @keyframes q_strike { to { transform: scaleX(1); } }
+  .q-bub { border: 3px solid var(--black); border-radius: 18px 18px 18px 4px; padding: 6px 14px; background: var(--white); line-height: 1.25; }
+  .q-bub.v { background: var(--blue-50); }
+  .q-k { font-size: 25px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--blue); }
+  @keyframes q_on { to { opacity: 1; } } @keyframes q_off { to { opacity: 0; } }
+  .slide.tt { gap: 6px !important; padding-top: 62px !important; padding-bottom: 14px !important; } .tt p, .tt li { line-height: 1.3; } .tt .bul { gap: 2px; }
+  @keyframes q_pulse { 0% { box-shadow: 0 0 0 0 rgba(0,87,184,.55); } 100% { box-shadow: 0 0 0 26px rgba(0,87,184,0); } }
+
+  .blinks { display: flex; flex-wrap: wrap; gap: 12px; margin-right: 104px; }
+  .blink { display: inline-flex; align-items: center; padding: 6px 16px; border: 3px solid #000; border-radius: 999px; background: #E8F3FA; color: #000; font-weight: 700; font-size: 25px; text-decoration: none; box-shadow: 0 4px 0 #0057B8; }
+  .blink:hover { background: #0057B8; color: #FFF; }
+
+  .slide b { font-weight: 700; }
+  .stmt b { color: #0057B8; }
+  .tag { align-self: flex-start; font-size: 25px; font-weight: 700; padding: 2px 14px; border-radius: 999px; border: 2.5px solid #000; background: #E8F3FA; margin-right: 104px; }
+  .lab { display: inline-block; font-weight: 800; padding: 0 10px; border: 2.5px solid #000; border-radius: 999px; background: #E8F3FA; line-height: 1.3; }
+  .lab.ai { background: #0057B8; color: #FFF; }
+  .slide.col { gap: 12px; }
+  .sh { margin-right: 104px; } .sh h3 { flex: 1; min-width: 0; font-size: 32px; }
+  .sh .lbh { flex: none; font-size: 25px; font-weight: 800; padding: 2px 12px; border: 2.5px solid #000; border-radius: 999px; background: #E8F3FA; white-space: nowrap; }
+  .sh .lbh.ai { background: #0057B8; color: #FFF; }
+  .sh .pt { flex: none; font-size: 25px; font-weight: 700; color: #0057B8; border: 2.5px solid #0057B8; border-radius: 999px; padding: 0 12px; white-space: nowrap; }
+  .sh .ic { flex: none; opacity: 0; } .slide.active .sh .ic { animation: p_pop .5s cubic-bezier(.3,1.7,.5,1) .5s forwards; }
+  .bul li { line-height: 1.3; }
+  @keyframes dx_rip { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(3); } }
+  @keyframes dx_deal { from { opacity: 0; transform: translate(-140px, 30px) rotate(-9deg); } to { opacity: 1; transform: none; } }
+
+  .ad-o { display: flex; flex-direction: column; gap: 14px; }
+  .ad-o .stmt { font-size: 46px; line-height: 1.1; margin-right: 104px; transition-delay: 1.3s; }
+  .ad-o .p2 { margin-right: 104px; }
+  .ad-ch { display: flex; gap: 14px; margin-right: 104px; }
+  .ad-ch .ch { display: flex; align-items: center; gap: 8px; padding: 4px 16px; border: 3px solid #000; border-radius: 999px; background: #FFF; font-size: 28px; opacity: 0; }
+  .ad-ch .ch b { font-family: 'DM Serif Text', serif; font-weight: 400; font-size: 30px; }
+  .ad-o.active .ad-ch .ch { animation: p_pop .4s cubic-bezier(.3,1.7,.5,1) forwards; animation-delay: inherit; }
+  .ad-o.active .ad-ch .ch.ai { animation: p_pop .4s cubic-bezier(.3,1.7,.5,1) forwards, ad_ai .5s ease 1.3s forwards; }
+  @keyframes ad_ai { to { background: #0057B8; color: #FFF; transform: translateY(-8px) scale(1.12); box-shadow: 0 6px 0 #000; } }
+  .ad-md { display: flex; align-items: center; gap: 30px; margin-right: 104px; }
+  .ad-odo { position: relative; display: flex; align-items: center; gap: 14px; padding: 12px 18px; border: 4px solid #000; border-radius: 18px; background: #FFF; box-shadow: 8px 8px 0 #8DC8E8; }
+  .ad-odo .ws { display: flex; gap: 4px; }
+  .ad-odo .w { width: 40px; height: 56px; overflow: hidden; border: 3px solid #000; border-radius: 8px; background: #E8F3FA; }
+  .ad-odo .c { display: flex; flex-direction: column; transform: translateY(calc(var(--d) * -56px)); }
+  .ad-odo .c::before { content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9"; white-space: pre; display: block; line-height: 56px; text-align: center; font-family: 'DM Serif Text', serif; font-size: 40px; }
+  .ad-o.active .ad-odo .c { animation-name: ad_roll; animation-timing-function: steps(10); animation-delay: 2s; animation-fill-mode: forwards; }
+  @keyframes ad_roll { from { transform: translateY(calc(var(--d) * -56px)); } to { transform: translateY(calc((var(--d) + 10) * -56px)); } }
+  .ad-cal { display: flex; flex-direction: column; align-items: center; gap: 4px; opacity: 0; }
+  .ad-o.active .ad-cal { animation: ad_slam .5s cubic-bezier(.5,0,.7,1.4) 3.6s forwards; }
+  @keyframes ad_slam { 0% { opacity: 0; transform: translate(-60px, -180px) rotate(-25deg) scale(1.3); } 80% { opacity: 1; transform: translate(-6px, 6px) rotate(3deg); } 100% { opacity: 1; transform: none; } }
+  .ad-cal b { font-size: 25px; font-weight: 800; }
+  .ad-o.active .ad-odo { animation: p_shake .4s ease 4s; }
+
+  .ad-pf { display: flex; align-items: center; gap: 18px; margin-right: 104px; }
+  .ad-pf .scr { opacity: 0; } .slide.active .ad-pf .scr { animation: p_pop .5s cubic-bezier(.3,1.5,.5,1) .8s forwards; }
+  .ad-pf .to { display: flex; flex-direction: column; gap: 10px; }
+  .ad-pf .to span { display: flex; align-items: center; gap: 10px; font-size: 25px; font-weight: 800; padding: 4px 14px; border: 3px solid #000; border-radius: 12px; background: #E8F3FA; opacity: 0; }
+  .slide.active .ad-pf .to span { animation: ad_fly .6s cubic-bezier(.3,1.4,.5,1) forwards; animation-delay: inherit; }
+  @keyframes ad_fly { from { opacity: 0; transform: translateX(-120px) scale(.5); } to { opacity: 1; transform: none; } }
+  .ad-pf .arr path { stroke-dasharray: 120; stroke-dashoffset: 120; } .slide.active .ad-pf .arr path { animation: p_draw .5s ease 1.3s forwards; }
+  .ad-4 { display: grid; grid-template-columns: repeat(4, 80px); gap: 14px; margin-right: 104px; }
+  .ad-4 span { position: relative; display: flex; align-items: center; justify-content: center; height: 80px; border: 3px solid #000; border-radius: 12px; background: #FFF; opacity: 0; }
+  .slide.active .ad-4 span { animation: p_pop .4s cubic-bezier(.3,1.7,.5,1) forwards; animation-delay: inherit; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important; transition-delay: 0s !important; }
+  }
+</style>
+</head>
+<body>
+<div class="canvas" id="canvas">
+
+  <div class="topbar">
+    <div class="topleft">
+      <button class="back hidden" id="back" type="button" aria-label="Previous slide">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="dots" id="dots" aria-hidden="true"></div>
+    </div>
+    <div class="topright">
+      <a class="tplbtn tpl-link" href="#" target="_blank" rel="noopener">
+        <svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M1.5 1.5 h8.5 l4.5 4.5 v12.5 h-13 z" fill="#FFFFFF" stroke="#000" stroke-width="2" stroke-linejoin="round"/><line x1="4.5" y1="10" x2="11.5" y2="10" stroke="#000" stroke-width="2"/><line x1="4.5" y1="14" x2="11.5" y2="14" stroke="#000" stroke-width="2"/></svg>
+        Template ↗
+      </a>
+      <button class="restart" id="restart" type="button">↺ Start over</button>
+    </div>
+  </div>
+<section class="slide sl ad-o active" data-hand="4800"><div class="ad-ch" aria-hidden="true"><span class="ch" style="animation-delay:0.62s"><b>1</b>✋</span><span class="ch" style="animation-delay:0.74s"><b>2</b>✋</span><span class="ch" style="animation-delay:0.86s"><b>3</b>✋</span><span class="ch ai" style="animation-delay:0.98s, 1.3s"><b>4</b>🤖</span><span class="ch" style="animation-delay:1.10s"><b>5</b>✋</span></div><p class="stmt slam">Only step 4️⃣ uses an AI assistant.</p><p class="p2 auto d4" style="transition-delay:2s !important">Fill in the <b>Audit date</b> at the top of your report before you start counting: follower numbers change daily.</p><div class="ad-md auto" style="transition-delay:1.8s" aria-hidden="true"><div class="ad-odo"><svg viewBox="0 0 60 60" style="height:56px;width:56px" aria-hidden="true"><circle cx="13" cy="24" r="7" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M2 55 q0-21 11-21 q11 0 11 21 z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="47" cy="24" r="7" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M36 55 q0-21 11-21 q11 0 11 21 z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="30" cy="20" r="7" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M19 55 q0-21 11-21 q11 0 11 21 z" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="ws"><span class="w"><span class="c" style="--d:1;animation-duration:1.6s;animation-iteration-count:1"></span></span><span class="w"><span class="c" style="--d:2;animation-duration:1.2s;animation-iteration-count:1"></span></span><span class="w"><span class="c" style="--d:8;animation-duration:0.9s;animation-iteration-count:2"></span></span><span class="w"><span class="c" style="--d:4;animation-duration:0.6s;animation-iteration-count:3"></span></span><span class="w"><span class="c" style="--d:5;animation-duration:0.4s;animation-iteration-count:5"></span></span><span class="w"><span class="c" style="--d:6;animation-duration:0.25s;animation-iteration-count:8"></span></span></span></div><div class="ad-cal"><svg viewBox="0 0 60 60" style="height:96px;width:96px" aria-hidden="true"><rect x="5" y="10" width="50" height="45" rx="6" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="5" y="10" width="50" height="13" rx="6" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M18 5 V16 M42 5 V16" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M15 33 H23 M27 33 H35 M39 33 H47 M15 44 H23 M27 44 H35" stroke="#000" stroke-width="4" stroke-linecap="round"/></svg><b>Audit date</b></div></div></section><section class="slide col" data-hand="3600"><div class="sh auto"><span class="n">1</span><h3>Go through every channel's profile</h3><span class="pt">1 of 2</span><span class="ic"><svg viewBox="0 0 60 60" style="height:48px;width:48px" aria-hidden="true"><rect x="5" y="5" width="22" height="22" rx="5" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="33" y="5" width="22" height="22" rx="5" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="5" y="33" width="22" height="22" rx="5" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="33" y="33" width="22" height="22" rx="5" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span></div><p class="auto d1 pad"><span class="lab">✋ By hand.</span> Open each channel's profile once and fill in two tables from the same screen:</p><ul class="bul auto d2"><li>its row in <b>Part A · Channel Inventory</b>: every social platform, YouTube and both websites, including channels that have stopped posting</li><li>if it's active, its row in <b>Part B · Profile &amp; Brand Check</b>, against the brand guidelines</li></ul><div class="blinks auto d3"><a class="blink" href="https://brandguide.worldwishnetwork.com/home" target="_blank" rel="noopener">Make-A-Wish brand guidelines ↗</a><a class="blink" href="https://drive.google.com/drive/folders/1aQQiXirzVpmwd0UxuUHGBuDU319kazZl" target="_blank" rel="noopener">Make-A-Wish assets (Google Drive) ↗</a></div></section><section class="slide col" data-hand="3000"><div class="sh auto"><span class="n">1</span><h3>Go through every channel's profile</h3><span class="pt">2 of 2</span><span class="lbh">✋ By hand</span><span class="ic"><svg viewBox="0 0 60 60" style="height:48px;width:48px" aria-hidden="true"><rect x="5" y="5" width="22" height="22" rx="5" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="33" y="5" width="22" height="22" rx="5" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="5" y="33" width="22" height="22" rx="5" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="33" y="33" width="22" height="22" rx="5" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span></div><div class="ad-pf auto d1" aria-hidden="true"><svg class="scr" viewBox="0 0 150 190" style="height:170px;width:auto" aria-hidden="true"><rect x="6" y="6" width="138" height="178" rx="16" fill="#FFF" stroke="#000" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="44" cy="46" r="20" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M74 38 H124 M74 54 H112" stroke="#000" stroke-width="4" stroke-linecap="round"/><rect x="22" y="86" width="36" height="36" rx="4" fill="#E8F3FA" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="22" y="130" width="36" height="36" rx="4" fill="#E8F3FA" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="62" y="86" width="36" height="36" rx="4" fill="#E8F3FA" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="62" y="130" width="36" height="36" rx="4" fill="#E8F3FA" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="102" y="86" width="36" height="36" rx="4" fill="#E8F3FA" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="102" y="130" width="36" height="36" rx="4" fill="#E8F3FA" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><svg class="arr" viewBox="0 0 70 120" style="height:120px;width:70px" aria-hidden="true"><path d="M4 60 C30 60 30 26 64 26 M4 60 C30 60 30 94 64 94" fill="none" stroke="#000" stroke-width="5" stroke-linecap="round"/></svg><div class="to"><span style="animation-delay:1.7s"><svg viewBox="0 0 60 60" style="height:34px;width:34px" aria-hidden="true"><rect x="4" y="14" width="52" height="32" rx="4" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 14 V46 M38 14 V46" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="4" y="22" width="52" height="16" fill="#E8F3FA" stroke="#000" stroke-width="3"/></svg>Part A</span><span style="animation-delay:2s"><svg viewBox="0 0 60 60" style="height:34px;width:34px" aria-hidden="true"><rect x="4" y="10" width="24" height="24" rx="5" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="32" y="10" width="24" height="24" rx="5" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="16" cy="22" r="5" fill="#FFF"/><circle cx="44" cy="22" r="5" fill="#FFF"/><path d="M14 45 H46 M14 53 H46" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>Part B</span></div></div><div class="spacer"></div><div class="help auto d3"><button class="hbtn" type="button" aria-expanded="false" data-pop="ok1">✅ Am I on track?</button><button class="hbtn" type="button" aria-expanded="false" data-pop="st1">😵‍💫 Stuck?</button><div class="pop check" id="ok1"><span class="ic">✅</span><span><b>You're on track if:</b> you searched each platform for both account names, not just followed the websites' links; every Part A row has a "last post" date; and every ~ or ✗ in Part B has a note, like "uses an older logo."</span></div><div class="pop stuck" id="st1"><span class="ic">😵‍💫</span><span><b>Troubleshoot:</b><br>• <b>A country account that might not be official</b> (a fan page, or an old account)? Check whether the country's website links to it. If it doesn't, and the bio doesn't say it's official, leave it out and note it.<br>• <b>The country account uses the name in its own language, or a slightly different look?</b> The guidelines are global, so mark it ~ and note the change. A local adaptation isn't automatically a mistake.</span></div></div></section><section class="slide col" data-hand="3800"><div class="sh auto"><span class="n">2</span><h3>Log the last 10–15 posts</h3><span class="ic"><svg viewBox="0 0 60 60" style="height:48px;width:48px" aria-hidden="true"><rect x="4" y="14" width="52" height="32" rx="4" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 14 V46 M38 14 V46" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="4" y="22" width="52" height="16" fill="#E8F3FA" stroke="#000" stroke-width="3"/></svg></span></div><p class="auto d1 pad"><span class="lab">✋ By hand.</span> From Part A, pick the <b>2 most active social channels on each account</b> (most posts in the last 30 days), so 4 channels in all. Fill in one <b>Part C · Post Log</b> table for each.</p><p class="auto d2 pad">Count every post the same way, as you practiced in Count Every Post the Same Way, and write what you counted above each table.</p><div class="ad-4" aria-hidden="true"><span style="animation-delay:2.00s"><svg viewBox="0 0 60 60" style="height:34px;width:34px" aria-hidden="true"><circle cx="30" cy="30" r="25" fill="#E8F3FA" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="30" cy="30" rx="10" ry="25" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M5 30 H55 M9 17 H51 M9 43 H51" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><svg viewBox="0 0 60 60" style="height:34px;width:34px" aria-hidden="true"><rect x="4" y="14" width="52" height="32" rx="4" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 14 V46 M38 14 V46" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="4" y="22" width="52" height="16" fill="#E8F3FA" stroke="#000" stroke-width="3"/></svg></span><span style="animation-delay:2.25s"><svg viewBox="0 0 60 60" style="height:34px;width:34px" aria-hidden="true"><circle cx="30" cy="30" r="25" fill="#E8F3FA" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="30" cy="30" rx="10" ry="25" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M5 30 H55 M9 17 H51 M9 43 H51" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><svg viewBox="0 0 60 60" style="height:34px;width:34px" aria-hidden="true"><rect x="4" y="14" width="52" height="32" rx="4" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 14 V46 M38 14 V46" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="4" y="22" width="52" height="16" fill="#E8F3FA" stroke="#000" stroke-width="3"/></svg></span><span style="animation-delay:2.50s"><svg viewBox="0 0 60 60" style="height:34px;width:34px" aria-hidden="true"><rect x="5" y="5" width="50" height="50" rx="15" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="30" cy="30" r="11" fill="#E8F3FA" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="44" cy="16" r="3" fill="#000"/></svg><svg viewBox="0 0 60 60" style="height:34px;width:34px" aria-hidden="true"><rect x="4" y="14" width="52" height="32" rx="4" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 14 V46 M38 14 V46" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="4" y="22" width="52" height="16" fill="#E8F3FA" stroke="#000" stroke-width="3"/></svg></span><span style="animation-delay:2.75s"><svg viewBox="0 0 60 60" style="height:34px;width:34px" aria-hidden="true"><rect x="5" y="5" width="50" height="50" rx="15" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="30" cy="30" r="11" fill="#E8F3FA" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="44" cy="16" r="3" fill="#000"/></svg><svg viewBox="0 0 60 60" style="height:34px;width:34px" aria-hidden="true"><rect x="4" y="14" width="52" height="32" rx="4" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 14 V46 M38 14 V46" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="4" y="22" width="52" height="16" fill="#E8F3FA" stroke="#000" stroke-width="3"/></svg></span></div><div class="spacer"></div><div class="help auto d3"><button class="hbtn" type="button" aria-expanded="false" data-pop="ok2">✅ Am I on track?</button><button class="hbtn" type="button" aria-expanded="false" data-pop="st2">😵‍💫 Stuck?</button><div class="pop check" id="ok2"><span class="ic">✅</span><span><b>You're on track if:</b> you have 4 tables, each with 10–15 posts, and every row has a link and an engagement rate.</span></div><div class="pop stuck" id="st2"><span class="ic">😵‍💫</span><span><b>Troubleshoot:</b> captions in a language you don't read? Use your browser's translate tool to fill in the Topic column. If the translation was AI-powered, say so in your "How I used AI" line.</span></div></div></section><section class="slide col" data-hand="3800"><div class="sh auto"><span class="n">3</span><h3>Find your own patterns first</h3><span class="ic"><svg viewBox="0 0 60 60" style="height:48px;width:48px" aria-hidden="true"><path d="M12 48 L40 10 L50 18 L22 56 Z" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M12 48 L22 56 L8 60 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span></div><p class="auto d1 pad"><span class="lab">✋ By hand, before you open any AI tool.</span> For each of your 4 logs, write <b>at least 2 patterns</b> in <b>Part D · Pattern Check</b>, with <b>Me</b> in the "Who found it" column. Each names its posts and the numbers that set them apart, as you practiced in Find Your Own Patterns First.</p><p class="auto d2 pad">Start with your Snapshot's questions: they're patterns waiting to be checked.</p><div class="spacer"></div><div class="help auto d3"><button class="hbtn" type="button" aria-expanded="false" data-pop="ok3">✅ Am I on track?</button><button class="hbtn" type="button" aria-expanded="false" data-pop="st3">😵‍💫 Stuck?</button><div class="pop check" id="ok3"><span class="ic">✅</span><span><b>You're on track if:</b> you have at least 8 patterns of your own (2 per log), each with post numbers, and you haven't opened an AI tool yet.</span></div><div class="pop stuck" id="st3"><span class="ic">😵‍💫</span><span><b>Troubleshoot:</b> stuck on a log? Go through it one column at a time (Format, Topic, Call to action) and compare each group's engagement rates and comments with the rest.</span></div></div></section><section class="slide col" data-hand="3400"><div class="sh auto"><span class="n">4</span><h3>Get AI's second read, then check every pattern</h3><span class="pt">1 of 2</span><span class="ic"><svg viewBox="0 0 60 60" style="height:48px;width:48px" aria-hidden="true"><path d="M30 6 C44 6 55 15 55 27 C55 39 44 48 30 48 C27 48 24 47.5 21 46.5 L8 53 L12 42 C7 38 5 33 5 27 C5 15 16 6 30 6 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="20" cy="27" r="3" fill="#000"/><circle cx="30" cy="27" r="3" fill="#000"/><circle cx="40" cy="27" r="3" fill="#000"/></svg></span></div><p class="auto d1 pad"><span class="lab ai">🤖 With AI, then ✋ by hand.</span> For each log, follow Hand AI Your Table for a Second Read exactly:</p><ul class="bul auto d2"><li>a new chat for each channel</li><li>the prompt first, then your Part C table pasted under it</li><li>in the prompt, change "12" and "Instagram" to your log's number of posts and its platform</li></ul></section><section class="slide col" data-hand="3800"><div class="sh auto"><span class="n">4</span><h3>Get AI's second read, then check every pattern</h3><span class="pt">2 of 2</span><span class="ic"><svg viewBox="0 0 60 60" style="height:48px;width:48px" aria-hidden="true"><path d="M30 6 C44 6 55 15 55 27 C55 39 44 48 30 48 C27 48 24 47.5 21 46.5 L8 53 L12 42 C7 38 5 33 5 27 C5 15 16 6 30 6 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="20" cy="27" r="3" fill="#000"/><circle cx="30" cy="27" r="3" fill="#000"/><circle cx="40" cy="27" r="3" fill="#000"/></svg></span></div><p class="auto d1 pad"><span class="lab ai">🤖 With AI, then ✋ by hand.</span> Add AI's patterns to Part D with <b>AI</b> in the "Who found it" column. Then check <b>every</b> pattern, yours and AI's, with the two questions from Check Every Pattern Against the Posts, and mark each ✅ or ❌.</p><p class="auto d2 pad">Finish Part D with its two lines: <b>What AI found that I missed</b>, and <b>One thing one account does that the other doesn't.</b></p><div class="spacer"></div><div class="help auto d3"><button class="hbtn" type="button" aria-expanded="false" data-pop="ok4">✅ Am I on track?</button><button class="hbtn" type="button" aria-expanded="false" data-pop="st4">😵‍💫 Stuck?</button><div class="pop check" id="ok4"><span class="ic">✅</span><span><b>You're on track if:</b> every Part D row has post numbers and figures as evidence, at least one pattern is marked ❌, and nothing went into a chat except your Part C tables.</span></div><div class="pop stuck" id="st4"><span class="ic">😵‍💫</span><span><b>Troubleshoot:</b> every pattern held up, yours and AI's? Take one of your Snapshot questions and test it by hand against the log. A check that never says ❌ usually isn't checking hard enough.</span></div></div></section><section class="slide col" data-hand="3400"><div class="sh auto"><span class="n">5</span><h3>Write your strengths, gaps and opportunities</h3><span class="ic"><svg viewBox="0 0 60 60" style="height:48px;width:48px" aria-hidden="true"><path class="gl" d="M30 4 a17 17 0 0 1 10 31 v9 h-20 v-9 a17 17 0 0 1 10 -31 z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M22 50 h16 M24 56 h12" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span></div><p class="auto d1 pad"><span class="lab">✋ By hand.</span> Fill in <b>Part E · Summary</b>: 3 strengths, 3 gaps and 3 opportunities. Each one cites its evidence, and each opportunity names the strength or gap it builds on. AI doesn't write these: this is your judgment.</p><div class="spacer"></div><div class="help auto d3"><button class="hbtn" type="button" aria-expanded="false" data-pop="ok5">✅ Am I on track?</button><button class="hbtn" type="button" aria-expanded="false" data-pop="st5">😵‍💫 Stuck?</button><div class="pop check" id="ok5"><span class="ic">✅</span><span><b>You're on track if:</b> at least one of your Snapshot questions has a clear answer somewhere in Part E, and someone who hasn't seen the accounts could tell, from your opportunities alone, what Make-A-Wish should do first.</span></div><div class="pop stuck" id="st5"><span class="ic">😵‍💫</span><span><b>Troubleshoot:</b> an opportunity doesn't build on anything ("go viral on TikTok")? Ask which gap it would close. If you can't name one, it's a wish, not an opportunity: replace it.</span></div></div></section>
+  <!-- forward arrow -->
+  <button class="fwd" id="fwd" type="button" aria-label="Next slide">
+    <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12 L19 12 M13 6 L19 12 L13 18" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+
+  <!-- pointing hand cue -->
+  <svg class="hand" id="hand" viewBox="0 0 58 64" aria-hidden="true"><path d="M22 6 c0-3.5 6-3.5 6 0 v22 l2-1 c0-3.5 6-3.5 6 0 v2 c0-3.5 6-3.5 6 0 v3 c0-3.5 6-3.5 6 0 v12 c0 10-6 16-15 16 h-5 c-6 0-9-3-12-8 l-8-13 c-2-3 2-6 5-3 l6 6 z" fill="#FFFFFF" stroke="#000" stroke-width="3" stroke-linejoin="round"/><line x1="28" y1="30" x2="28" y2="38" stroke="#000" stroke-width="2"/><line x1="36" y1="31" x2="36" y2="38" stroke="#000" stroke-width="2"/><line x1="44" y1="33" x2="44" y2="39" stroke="#000" stroke-width="2"/></svg>
+</div>
+
+<script>
+  document.querySelectorAll('.tabset').forEach(ts => {
+    const tabs = [...ts.querySelectorAll('.tab3')], panes = [...ts.querySelectorAll('.pane3')];
+    tabs.forEach((t, i) => t.addEventListener('click', () => { tabs.forEach((x, k) => x.setAttribute('aria-selected', k === i ? 'true' : 'false')); panes.forEach((p, k) => p.classList.toggle('on', k === i)); }));
+  });
+  document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', () => {
+    const t = document.getElementById(b.dataset.copy).textContent.trim().replace(/^"|"$/g, '');
+    const done = () => { b.setAttribute('aria-pressed', 'true'); b.textContent = '✓ Copied'; setTimeout(() => { b.setAttribute('aria-pressed', 'false'); b.textContent = '⧉ Copy prompt'; }, 1800); };
+    const fallback = () => { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove(); done(); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
+  }));
+
+  window.W = Object.assign(window.W || {}, { onSlide: () => closePops() });
+  function closePops() {
+    document.querySelectorAll('.hbtn[data-pop]').forEach(b => { b.setAttribute('aria-expanded', 'false'); document.getElementById(b.dataset.pop).classList.remove('show'); });
+  }
+  document.querySelectorAll('.hbtn[data-pop]').forEach(b => b.addEventListener('click', () => {
+    const open = b.getAttribute('aria-expanded') === 'true';
+    closePops();
+    if (!open) { b.setAttribute('aria-expanded', 'true'); document.getElementById(b.dataset.pop).classList.add('show'); }
+  }));
+
+  const TEMPLATE_URL = 'https://docs.google.com/document/d/12tQAjzSBDjsLF3LXObILKMp3dMlqvfdV7716ceKB6pE/copy';
+  document.querySelectorAll('.tpl-link').forEach(a => a.href = TEMPLATE_URL);
+
+  // Fill the whole embed: scale so the canvas is at least 800x600, then stretch it to the embed's shape
+  const canvas = document.getElementById('canvas');
+  function fit() {
+    const w = window.innerWidth, h = window.innerHeight;
+    const scale = Math.min(w / 800, h / 600);
+    canvas.style.width = (w / scale) + 'px';
+    canvas.style.height = (h / scale) + 'px';
+    canvas.style.transform = `scale(${scale})`;
+    placeHand();
+  }
+  const W = window.W || {};
+  const slides = [...document.querySelectorAll('.slide')];
+  document.getElementById('dots').innerHTML = slides.map(() => '<span class="dot"></span>').join('');
+  const dots = [...document.querySelectorAll('.dot')];
+  const fwd = document.getElementById('fwd'), back = document.getElementById('back'), hand = document.getElementById('hand');
+  let current = 0, handTimer;
+
+  const gateOf = s => s.dataset.gate ? s.querySelector(s.dataset.gate) : null;
+  const locked = s => !!s.dataset.gate && !s.classList.contains('opened');
+  // until a gate is tapped the hand points at it; otherwise it points at the forward arrow
+  function placeHand() {
+    const s = slides[current], g = locked(s) ? gateOf(s) : null;
+    hand.classList.toggle('on-gate', !!g);
+    if (g) {
+      const c = canvas.getBoundingClientRect(), r = g.getBoundingClientRect(), k = c.width / canvas.offsetWidth;
+      hand.style.left = ((r.left + r.width * 0.65 - c.left) / k) + 'px';
+      hand.style.top = ((r.top + r.height * 0.55 - c.top) / k) + 'px';
+    } else { hand.style.left = ''; hand.style.top = ''; }
+  }
+  function showFwd(delay) {
+    const s = slides[current];
+    fwd.classList.toggle('hidden', current === slides.length - 1 || locked(s));
+    hand.style.opacity = 0;
+    clearTimeout(handTimer);
+    if (current < slides.length - 1 || locked(s)) handTimer = setTimeout(() => { placeHand(); hand.style.opacity = 1; }, delay != null ? delay : +(s.dataset.hand || 2600));
+  }
+  function go(to) {
+    slides.forEach((s, i) => s.classList.toggle('active', i === to));
+    current = to;
+    dots.forEach((d, i) => d.className = 'dot' + (i < current ? ' done' : i === current ? ' now' : ''));
+    back.classList.toggle('hidden', current === 0);
+    // load a clip only on its slide, and unload it when leaving so it stops playing
+    document.querySelectorAll('iframe[data-src]').forEach(f => {
+      const on = f.closest('.slide') === slides[current];
+      if (on && !f.getAttribute('src')) f.src = f.dataset.src; else if (!on && f.getAttribute('src')) f.removeAttribute('src');
+    });
+    if (W.onSlide) W.onSlide(current, slides[current]);
+    showFwd();
+  }
+  slides.forEach(s => {
+    const g = gateOf(s); if (!g) return;
+    g.addEventListener('click', () => {
+      if (s.classList.contains('opened')) return;
+      s.classList.add('opened');
+      if (W.onOpen) W.onOpen(s);
+      showFwd(+(s.dataset.after || 1600));
+    });
+  });
+  fwd.addEventListener('click', () => { if (current < slides.length - 1) go(current + 1); });
+  back.addEventListener('click', () => { if (current > 0) go(current - 1); });
+  document.getElementById('restart').addEventListener('click', () => { slides.forEach(s => s.classList.remove('opened')); if (W.onRestart) W.onRestart(); go(0); });
+  window.addEventListener('resize', fit);
+  // preview helper: #N opens slide N; add "open" (e.g. #4open) to show a gated slide already opened
+  const start = parseInt(location.hash.slice(1), 10);
+  const target = start >= 1 && start <= slides.length ? start - 1 : 0;
+  if (location.hash.includes('open')) { slides[target].classList.add('opened'); if (W.onOpen) W.onOpen(slides[target]); }
+  go(target);
+  fit();
+</script>
+</body>
+</html>
