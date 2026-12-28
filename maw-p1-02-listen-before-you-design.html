@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Listen Before You Design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Text:ital@0;1&family=Inter:ital,wght@0,400;0,600;0,700;0,800;1,400;1,700&display=swap" rel="stylesheet">
+<style>
+  :root { --black: #000000; --white: #FFFFFF; --gray: #E4E4E4; --soft: #F4F4F4; --blue-50: #E8F3FA; --blue-200: #8DC8E8; --blue: #0057B8; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--white); }
+  body { font-family: 'Inter', sans-serif; color: var(--black); }
+  .serif { font-family: 'DM Serif Text', serif; font-weight: 400; }
+  /* Canvas is designed at 600px tall; its width stretches to fill the embed (set by the script) */
+  .canvas { position: absolute; top: 0; left: 0; width: 800px; height: 600px; transform-origin: top left; background: var(--white); overflow: hidden; }
+  .topbar { position: absolute; top: 0; left: 0; right: 0; height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; z-index: 6; }
+  .topleft, .topright { display: flex; align-items: center; gap: 12px; }
+  .dots { display: flex; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--white); border: 1.5px solid var(--black); transition: all .3s; }
+  .dot.done { background: var(--gray); }
+  .dot.now { background: var(--black); transform: scale(1.3); }
+  .restart { font-family: 'Inter', sans-serif; font-size: 16px; font-weight: 600; background: var(--white); border: 1.5px solid var(--black); color: var(--black); border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+  .restart:hover { background: var(--gray); }
+  .slide { position: absolute; inset: 0; padding: 70px 40px 30px; opacity: 0; pointer-events: none; transition: opacity .45s ease; overflow: hidden; }
+  .slide.active { opacity: 1; pointer-events: auto; }
+  .auto { opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .5s ease; }
+  .slide.active .auto { opacity: 1; transform: none; }
+  .d1 { transition-delay: .4s !important; } .d2 { transition-delay: .9s !important; } .d3 { transition-delay: 1.4s !important; } .d4 { transition-delay: 1.9s !important; } .d5 { transition-delay: 2.4s !important; }
+  a { color: var(--black); text-decoration: underline; text-decoration-color: var(--blue); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+  a:hover { color: var(--blue); }
+  p, li { font-size: 25px; line-height: 1.42; }
+  .pad { margin-right: 104px; }
+  .kick { font-size: 25px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--blue); }
+  .stmt { font-family: 'DM Serif Text', serif; font-size: 40px; line-height: 1.15; }
+  .stmt b, .hl { font-weight: 400; color: var(--blue); }
+  .fwd { position: absolute; right: 30px; bottom: 28px; width: 84px; height: 84px; border-radius: 50%; border: 3px solid var(--black); background: var(--blue); cursor: pointer; z-index: 7; display: flex; align-items: center; justify-content: center; animation: bob 1.4s ease-in-out infinite; box-shadow: 0 6px 0 var(--black); transition: opacity .3s; }
+  .fwd:hover { background: var(--black); }
+  @keyframes bob { 0%,100% { transform: translateX(0); } 50% { transform: translateX(9px); } }
+  .back { width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--black); background: var(--white); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: opacity .3s; }
+  .back:hover { background: var(--gray); }
+  .hidden { opacity: 0 !important; pointer-events: none !important; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
+  .hand { position: absolute; width: 62px; height: 68px; z-index: 8; pointer-events: none; animation: tap 1.4s ease-in-out infinite; transition: opacity .3s; opacity: 0; right: 22px; bottom: 6px; }
+  .hand.on-gate { right: auto; bottom: auto; }
+  @keyframes tap { 0%,100% { transform: translate(0,0) rotate(-12deg); } 50% { transform: translate(-6px,-10px) rotate(-12deg); } }
+  /* video slides: the clip takes most of the slide */
+  .vslide { display: flex; flex-direction: column; gap: 14px; padding-bottom: 26px; }
+  .vwrap { flex: 1; min-height: 0; display: flex; justify-content: center; padding-right: 104px; }
+  .video { height: 100%; max-width: 100%; aspect-ratio: 16 / 9; border: 4px solid var(--black); border-radius: 18px; overflow: hidden; background: var(--blue-50); box-shadow: 8px 8px 0 var(--blue); }
+  .video iframe { width: 100%; height: 100%; border: 0; display: block; }
+  /* a big statement that slams in */
+  .slam { opacity: 0; transform: scale(1.14); transition: opacity .45s ease, transform .6s cubic-bezier(.3,1.4,.5,1); }
+  .slide.active .slam { opacity: 1; transform: none; }
+  /* a heading that moved inside a widget, shown as a dropped title card */
+  .title-card { align-self: flex-start; font-family: 'DM Serif Text', serif; font-size: 36px; line-height: 1.1; padding: 12px 22px; border: 3px solid var(--black); border-radius: 14px; background: var(--blue-50); box-shadow: 7px 7px 0 var(--blue); opacity: 0; transform: translateY(-70px) rotate(-3deg); transition: opacity .3s ease .15s, transform .6s cubic-bezier(.3,1.5,.5,1) .15s; }
+  .slide.active .title-card { opacity: 1; transform: rotate(-1deg); }
+  @keyframes popin { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: scale(1); } }
+  @keyframes shake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-6px,3px); } 50% { transform: translate(5px,-3px); } 75% { transform: translate(-3px,2px); } }
+
+  .col { display: flex; flex-direction: column; gap: 14px; padding-bottom: 24px; }
+  .sh { display: flex; align-items: center; gap: 14px; }
+  .sh .n { flex: none; min-width: 56px; height: 56px; padding: 0 8px; border-radius: 14px; border: 3px solid var(--black); background: var(--white); box-shadow: 4px 4px 0 var(--blue-200); display: flex; align-items: center; justify-content: center; font-family: 'DM Serif Text', serif; font-size: 32px; }
+  .sh h3 { font-family: 'DM Serif Text', serif; font-weight: 400; font-size: 34px; line-height: 1.1; }
+  .spacer { flex: 1; }
+  .callout { border: 3px solid var(--black); border-radius: 18px; padding: 14px 18px; background: var(--blue-50); box-shadow: 7px 7px 0 var(--blue); }
+  .vs { display: inline-flex; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 50%; border: 3px solid var(--black); background: var(--blue); color: var(--white); font-family: 'DM Serif Text', serif; font-size: 25px; flex: none; }
+  .lab { font-size: 25px; font-weight: 700; line-height: 1.2; text-align: center; }
+  .pop-in { opacity: 0; transform: scale(.4); }
+  .slide.active .pop-in { animation: popin2 .5s cubic-bezier(.3,1.6,.5,1) forwards; }
+  @keyframes popin2 { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
+
+  .help { position: relative; display: flex; gap: 12px; padding-right: 110px; }
+  .hbtn { font: inherit; font-size: 16px; font-weight: 700; padding: 9px 16px; border-radius: 999px; border: 2.5px solid var(--black); background: var(--white); cursor: pointer; }
+  .hbtn[aria-expanded="true"] { background: var(--black); color: var(--white); }
+  .pop { position: absolute; left: 0; right: 110px; bottom: calc(100% + 10px); display: grid; grid-template-columns: 34px 1fr; gap: 10px; padding: 12px 16px; border-radius: 14px; font-size: 25px; line-height: 1.38; background: var(--white); opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .25s, transform .25s; box-shadow: 0 8px 24px rgba(0,0,0,.15); z-index: 4; }
+  .pop.check { border: 3px solid var(--black); } .pop.stuck { border: 3px dashed var(--black); }
+  .pop.show { opacity: 1; transform: none; pointer-events: auto; }
+
+  .slide, .page { font-size: 25px; line-height: 1.42; }
+  .tplbtn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: var(--white); border: 2.5px solid var(--black); color: var(--black); font-size: 16px; font-weight: 800; text-decoration: none; box-shadow: 0 3px 0 var(--blue); white-space: nowrap; }
+  .tplbtn:hover { background: var(--black); color: var(--white); }
+  .tplbtn:hover svg path, .tplbtn:hover svg line { stroke: var(--white); }
+  .s1 { display: flex; flex-direction: column; justify-content: center; gap: 16px; padding-bottom: 30px; }
+  .art { display: flex; justify-content: center; align-items: center; margin-right: 104px; }
+  .art svg { max-height: 150px; width: auto; max-width: 100%; }
+  .check { display: grid; grid-template-columns: 34px 1fr; gap: 10px; padding: 12px 16px; border: 3px solid var(--black); border-radius: 14px; font-size: 25px; line-height: 1.38; background: var(--blue-50); }
+  .where { align-self: flex-start; font-size: 25px; font-weight: 700; padding: 4px 14px; border-radius: 999px; border: 2.5px solid var(--black); background: var(--blue-50); color: var(--blue); }
+  .bul { display: flex; flex-direction: column; gap: 8px; margin-right: 104px; }
+  .bul li { list-style: none; position: relative; padding-left: 34px; line-height: 1.32; }
+  .bul li::before { content: ''; position: absolute; left: 6px; top: 12px; width: 13px; height: 13px; border-radius: 4px; background: var(--blue); border: 2px solid var(--black); }
+  .quote { border-left: 8px solid var(--blue); padding: 6px 0 6px 20px; margin-right: 104px; font-family: 'DM Serif Text', serif; font-size: 34px; line-height: 1.2; }
+  .attr { font-size: 25px; margin-right: 104px; }
+  .tabs3 { display: flex; flex-wrap: wrap; gap: 10px; margin-right: 104px; }
+  .tab3 { font: inherit; font-size: 25px; font-weight: 800; padding: 6px 16px; border-radius: 999px; border: 3px solid var(--black); background: var(--white); cursor: pointer; }
+  .tab3[aria-selected="true"] { background: var(--blue); color: var(--white); }
+  .pane3 { display: none; } .pane3.on { display: flex; }
+  .card3 { flex-direction: column; gap: 10px; border: 3px solid var(--black); border-radius: 18px; padding: 12px 16px; background: var(--blue-50); box-shadow: 7px 7px 0 var(--blue); margin-right: 104px; }
+  .fld b { display: block; font-size: 25px; font-weight: 800; color: var(--blue); line-height: 1.2; }
+  .fld span { line-height: 1.32; }
+  .bubble { border: 3px solid var(--black); border-radius: 18px 18px 18px 4px; padding: 12px 16px; background: var(--blue-50); font-style: italic; font-size: 25px; line-height: 1.4; margin-right: 104px; }
+  .copy[aria-pressed="true"] { background: var(--blue); color: var(--white); }
+  .copyrow { display: flex; gap: 12px; align-items: center; }
+  .tb { border-collapse: separate; border-spacing: 0; margin-right: 104px; width: calc(100% - 104px); }
+  .tb th, .tb td { border: 2.5px solid var(--black); padding: 8px 10px; font-size: 25px; line-height: 1.25; text-align: left; vertical-align: top; }
+  .tb th { background: var(--blue-50); } .tb th.new { background: var(--blue); color: var(--white); }
+  .ppl { display: flex; justify-content: center; gap: 22px; margin-right: 104px; }
+  .ppl svg { height: 150px; width: auto; }
+  .ppl .bub { opacity: 0; transform: scale(.3); transform-origin: 50% 80%; }
+  .slide.active .ppl .bub { animation: popin2 .5s cubic-bezier(.3,1.6,.5,1) forwards; }
+  .slide.active .ppl .pp:nth-child(1) .bub { animation-delay: .5s; } .slide.active .ppl .pp:nth-child(2) .bub { animation-delay: .8s; } .slide.active .ppl .pp:nth-child(3) .bub { animation-delay: 1.1s; } .slide.active .ppl .pp:nth-child(4) .bub { animation-delay: 2.4s; }
+  .ai-line { font-size: 25px; line-height: 1.38; margin-right: 104px; }
+
+  .op { display: flex; gap: 22px; padding-bottom: 30px; }
+  .op.top { flex-direction: column; justify-content: center; }
+  .op.bottom { flex-direction: column-reverse; justify-content: center; }
+  .op.left { flex-direction: row-reverse; align-items: center; }
+  .op.right { flex-direction: row; align-items: center; }
+  .op.center { flex-direction: column; justify-content: center; align-items: center; }
+  .op .txt { display: flex; flex-direction: column; gap: 16px; }
+  .op.left .txt, .op.right .txt { flex: 1; min-width: 0; }
+  .op.top .txt, .op.bottom .txt { margin-right: 104px; }
+  .op .stmt { font-size: 44px; line-height: 1.14; }
+  .op .stmt.long { font-size: 38px; }
+  .scene { position: relative; flex: none; }
+  .op.top .scene, .op.bottom .scene { align-self: center; margin-right: 104px; }
+  .hookrest { margin-right: 0; }
+  .u { position: absolute; }
+  @keyframes p_pop { from { opacity: 0; transform: scale(.2); } to { opacity: 1; transform: scale(1); } }
+  @keyframes p_up { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
+  @keyframes p_fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes p_draw { to { stroke-dashoffset: 0; } }
+  @keyframes p_bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  @keyframes p_stamp { 0% { opacity: 0; transform: scale(2.4) rotate(-14deg); } 60% { opacity: 1; transform: scale(.9) rotate(-6deg); } 100% { opacity: 1; transform: scale(1) rotate(-6deg); } }
+  @keyframes p_shake { 0%,100% { transform: translate(0,0) rotate(0); } 20% { transform: translate(-5px,2px) rotate(-3deg); } 40% { transform: translate(5px,-2px) rotate(3deg); } 60% { transform: translate(-4px,1px) rotate(-2deg); } 80% { transform: translate(3px,-1px) rotate(2deg); } }
+
+  .sl { padding: 66px 40px 26px; }
+  .q-col { display: flex; flex-direction: column; gap: 12px; }
+  .q-col p { line-height: 1.36; }
+  .q-pad { margin-right: 104px; }
+  .q-chip { align-self: flex-start; font-family: 'DM Serif Text', serif; font-size: 30px; line-height: 1.1; padding: 8px 18px; border: 3px solid var(--black); border-radius: 12px; background: var(--blue-50); box-shadow: 6px 6px 0 var(--blue); opacity: 0; transform: translateY(-50px) rotate(-3deg); transition: opacity .3s ease .1s, transform .55s cubic-bezier(.3,1.5,.5,1) .1s; }
+  .slide.active .q-chip { opacity: 1; transform: rotate(-1deg); }
+  .q-tag { align-self: flex-start; font-size: 25px; font-weight: 700; padding: 3px 14px; border-radius: 999px; border: 2.5px solid var(--black); background: var(--blue-50); color: var(--blue); }
+  .q-grid { display: grid; gap: 20px; align-items: center; }
+  .q-qt { border-left: 8px solid var(--blue); padding: 2px 0 2px 16px; font-family: 'DM Serif Text', serif; font-size: 32px; line-height: 1.18; }
+  .q-qt b { color: var(--blue); font-weight: 400; }
+  .q-tick { display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: start; }
+  .q-tick .ic { font-size: 30px; line-height: 1.15; opacity: 0; } .slide.active .q-tick .ic { animation: p_stamp .4s ease forwards; }
+  .q-tick span:last-child { line-height: 1.3; }
+  .q-strike { position: relative; display: inline-block; }
+  .q-strike::after { content: ''; position: absolute; left: -4px; right: -4px; top: 52%; height: 5px; background: var(--black); transform: scaleX(0); transform-origin: left; }
+  .slide.active .q-strike::after { animation: q_strike .4s ease forwards; animation-delay: inherit; }
+  @keyframes q_strike { to { transform: scaleX(1); } }
+  .q-bub { border: 3px solid var(--black); border-radius: 18px 18px 18px 4px; padding: 6px 14px; background: var(--white); line-height: 1.25; }
+  .q-bub.v { background: var(--blue-50); }
+  .q-k { font-size: 25px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--blue); }
+  @keyframes q_on { to { opacity: 1; } } @keyframes q_off { to { opacity: 0; } }
+  .slide.tt { gap: 6px !important; padding-top: 62px !important; padding-bottom: 14px !important; } .tt p, .tt li { line-height: 1.3; } .tt .bul { gap: 2px; }
+  @keyframes q_pulse { 0% { box-shadow: 0 0 0 0 rgba(0,87,184,.55); } 100% { box-shadow: 0 0 0 26px rgba(0,87,184,0); } }
+
+  .l2o { display: flex; flex-direction: column; gap: 12px; padding-bottom: 20px; }
+  .l2o .stmt { font-size: 40px; line-height: 1.14; margin-right: 104px; }
+  .l2o .stmt b { animation: none; } .l2o.active .stmt b { animation: l2_glow 1s ease 3.4s 2; border-radius: 8px; }
+  @keyframes l2_glow { 50% { background: #E8F3FA; box-shadow: 0 0 0 8px #E8F3FA; } }
+  .l2-sc { height: 150px; margin-right: 104px; display: flex; justify-content: center; }
+  .l2-sc svg { width: 100%; max-height: 150px; height: auto; }
+  .l2o .pc { transform-box: view-box; } .l2o.active .pc { animation: l2_pencil 1.8s ease .3s forwards; }
+  @keyframes l2_pencil { 0% { transform: translate(140px, 0); } 40% { transform: translate(0, 0); } 48% { transform: translate(6px, -3px) rotate(2deg); } 56% { transform: translate(-6px, 3px); } 64% { transform: translate(4px, 0); } 100% { transform: translate(40px, -90px) rotate(-30deg); opacity: 0; } }
+  .l2o .bt { transition: opacity .6s ease 1.6s; } .l2o.active .bt { opacity: .3; }
+  .l2o .wt { opacity: 0; } .l2o.active .wt { animation: p_fade .3s ease forwards; }
+  .l2o .wt.hit { transition: fill .3s; } .l2o.active .wt.hit { animation: p_fade .3s ease forwards, l2_hit .4s ease 3.4s forwards; }
+  @keyframes l2_hit { to { fill: #0057B8; } }
+  .l2o .mg { transform: translate(-200px, 0); opacity: 0; } .l2o.active .mg { animation: l2_sweep 1.3s cubic-bezier(.5,0,.3,1) 2.1s forwards; }
+  @keyframes l2_sweep { 0% { opacity: 1; transform: translate(0, 0); } 70% { transform: translate(330px, 0); } 100% { opacity: 1; transform: translate(260px, 0); } }
+  .l2o .def { margin-right: 104px; opacity: 0; transform: translateY(10px); transition: opacity .5s ease 3.8s, transform .5s ease 3.8s; } .l2o.active .def { opacity: 1; transform: none; }
+  .l2-next { align-self: flex-start; display: flex; align-items: center; gap: 12px; padding: 8px 18px; border: 3px dashed #000; border-radius: 14px; background: #FFF; opacity: 0; }
+  .l2o.active .l2-next { animation: p_fade .6s ease 4.6s forwards; }
+  .l2-next small { font-size: 25px; font-weight: 700; color: #0057B8; } .l2-next span { font-family: 'DM Serif Text', serif; font-size: 30px; line-height: 1.1; }
+
+  .l2q { display: flex; flex-direction: column; gap: 14px; }
+  .l2-rows { display: flex; flex-direction: column; gap: 14px; margin-right: 104px; }
+  .l2-rows > div { display: grid; grid-template-columns: 170px 1fr; gap: 18px; align-items: center; opacity: 0; transform: translateX(30px); }
+  .slide.active .l2-rows > div { animation: l2_in .5s ease forwards; } @keyframes l2_in { to { opacity: 1; transform: none; } }
+  .l2-rows svg { width: 170px; height: 76px; display: block; }
+  .l2-rows p { font-family: 'DM Serif Text', serif; font-size: 30px; line-height: 1.15; }
+  .l2q .hz { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; } .l2q.active .hz { animation: l2_float .8s ease forwards; }
+  @keyframes l2_float { 0% { opacity: 0; transform: translateY(8px) scale(.3); } 60% { opacity: 1; transform: translateY(-4px) scale(1.15); } 100% { opacity: 1; transform: none; } }
+  .l2q .qt { transition: opacity .6s ease, stroke .6s ease; } .l2q.active .qt { animation: l2_quiet .8s ease 3.4s forwards; }
+  @keyframes l2_quiet { to { opacity: .3; } }
+
+  .l2d { display: flex; flex-direction: column; gap: 12px; }
+  .l2-doc { height: 120px; margin-right: 104px; display: flex; justify-content: center; }
+  .l2-doc svg { width: 100%; max-height: 120px; height: auto; }
+  .l2d .nt { opacity: 0; } .l2d.active .nt { animation: l2_fly 1s cubic-bezier(.5,0,.3,1) forwards; }
+  @keyframes l2_fly { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: 0; transform: translate(var(--tx), 10px) rotate(14deg) scale(.4); } }
+  .l2d .dc { transform-box: fill-box; transform-origin: 50% 50%; } .l2d.active .dc { animation: l2_gulp .4s ease 1.9s; } @keyframes l2_gulp { 50% { transform: scale(1.12); } }
+  .l2d .p2 { opacity: 0; transition: opacity .5s ease 2.4s; } .l2d.active .p2 { opacity: 1; }
+  .l2-seats { display: flex; justify-content: center; gap: 14px; margin-right: 104px; }
+  .l2-seats span { display: flex; flex-direction: column; align-items: center; gap: 2px; opacity: .35; }
+  .slide.active .l2-seats span.lit { animation: l2_lit .5s ease 3.3s forwards; }
+  @keyframes l2_lit { to { opacity: 1; transform: translateY(-6px); } }
+  .l2-seats span.lit svg rect { transition: fill .4s ease 3.3s; } .slide.active .l2-seats span.lit svg rect { fill: #0057B8; }
+
+  .l2r { display: flex; flex-direction: column; gap: 16px; }
+  .l2-card { position: relative; border: 4px solid #000; border-radius: 18px; background: #FFF; padding: 16px 22px 18px; box-shadow: 8px 8px 0 #8DC8E8; margin-right: 104px; }
+  .l2-card .hd { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+  .l2-card .hd i { display: block; width: 52px; height: 52px; border-radius: 50%; background: #8DC8E8; border: 3px solid #000; }
+  .l2-card .hd em { flex: 1; height: 12px; max-width: 240px; border-radius: 6px; background: #E4E4E4; }
+  .l2-card .ln { font-family: 'DM Serif Text', serif; font-size: 32px; line-height: 1.2; }
+  .l2-card .ln span { opacity: 0; } .slide.active .l2-card .ln span { animation: p_fade .2s ease forwards; }
+  .l2r .stp { align-self: flex-end; margin-right: 140px; font-family: 'DM Serif Text', serif; font-size: 44px; color: #0057B8; padding: 6px 20px; border: 4px solid #0057B8; border-radius: 14px; background: #FFF; opacity: 0; margin-top: -30px; position: relative; }
+  .l2r.active .stp { animation: p_stamp .55s ease 3.9s forwards; }
+
+  .l2w { display: flex; flex-direction: column; gap: 14px; }
+  .l2-road { display: grid; grid-template-columns: 1fr 1fr 70px; gap: 18px; margin-right: 104px; position: relative; }
+  .l2-road .ln { position: absolute; left: 40px; right: 30px; top: 37px; border-top: 5px dotted #000; transform: scaleX(0); transform-origin: left; }
+  .slide.active .l2-road .ln { animation: l2_road 1.2s ease .4s forwards; } @keyframes l2_road { to { transform: scaleX(1); } }
+  .l2-road .wp { position: relative; display: flex; align-items: center; gap: 12px; opacity: 0; } .slide.active .l2-road .wp { animation: p_pop .5s cubic-bezier(.3,1.6,.5,1) forwards; }
+  .l2-road .wp .c { width: 78px; height: 78px; border-radius: 50%; border: 4px solid #000; background: #8DC8E8; display: flex; align-items: center; justify-content: center; flex: none; }
+  .l2-road .wp b { font-family: 'DM Serif Text', serif; font-weight: 400; font-size: 30px; line-height: 1.05; background: #FFF; padding-right: 6px; }
+  .l2-road .end { position: relative; display: flex; align-items: center; justify-content: center; opacity: 0; } .slide.active .l2-road .end { animation: p_pop .5s cubic-bezier(.3,1.6,.5,1) 1.6s forwards; }
+  .l2-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-right: 104px; }
+  .l2-cols > div { border: 3px solid #000; border-radius: 16px; padding: 10px 14px; background: #FFF; display: flex; flex-direction: column; gap: 4px; }
+  .l2-cols p { line-height: 1.3; }
+  .l2w .l2-cols > div { opacity: 0; } .l2w.active .l2-cols > div { animation: p_up .5s ease forwards; }
+  .l2w .l2-cols > div.got { background: #E8F3FA; }
+  .l2-arc { height: 54px; margin-right: 104px; } .l2-arc svg { width: 100%; height: 54px; display: block; }
+  .l2-arc path { stroke-dasharray: 900; stroke-dashoffset: 900; } .slide.active .l2-arc path { animation: p_draw 1.1s ease 2.6s forwards; }
+  .l2w .last { margin-right: 104px; opacity: 0; transition: opacity .5s ease 2.2s; } .l2w.active .last { opacity: 1; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important; transition-delay: 0s !important; }
+  }
+</style>
+</head>
+<body>
+<div class="canvas" id="canvas">
+
+  <div class="topbar">
+    <div class="topleft">
+      <button class="back hidden" id="back" type="button" aria-label="Previous slide">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="dots" id="dots" aria-hidden="true"></div>
+    </div>
+    <div class="topright">
+      <button class="restart" id="restart" type="button">↺ Start over</button>
+    </div>
+  </div>
+<section class="slide l2o active" aria-live="polite" data-hand="5200"><p class="stmt slam">Agencies open every new client engagement the same way: with an <b>audit</b>.</p><div class="l2-sc" aria-hidden="true"><svg viewBox="0 0 700 150" aria-hidden="true"><g class="bt"><rect x="20" y="15" width="120" height="120" rx="14" fill="#FFF" stroke="#000" stroke-width="4" stroke-dasharray="12 9"/></g><g class="pc"><g transform="translate(120 20) rotate(40)"><rect x="0" y="0" width="22" height="96" rx="4" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M0 96 L11 120 L22 96 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="0" y="0" width="22" height="14" fill="#E4E4E4" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></g></g><rect class="wt" x="260" y="12" width="38" height="38" rx="7" fill="#E8F3FA" stroke="#000" stroke-width="3" style="animation-delay:1.96s"/><rect class="wt" x="306" y="12" width="38" height="38" rx="7" fill="#8DC8E8" stroke="#000" stroke-width="3" style="animation-delay:1.89s"/><rect class="wt" x="352" y="12" width="38" height="38" rx="7" fill="#8DC8E8" stroke="#000" stroke-width="3" style="animation-delay:1.82s"/><rect class="wt" x="398" y="12" width="38" height="38" rx="7" fill="#E8F3FA" stroke="#000" stroke-width="3" style="animation-delay:1.75s"/><rect class="wt" x="444" y="12" width="38" height="38" rx="7" fill="#8DC8E8" stroke="#000" stroke-width="3" style="animation-delay:1.68s"/><rect class="wt" x="490" y="12" width="38" height="38" rx="7" fill="#8DC8E8" stroke="#000" stroke-width="3" style="animation-delay:1.61s"/><rect class="wt hit" x="536" y="12" width="38" height="38" rx="7" fill="#E8F3FA" stroke="#000" stroke-width="3" style="animation-delay:1.54s"/><rect class="wt" x="582" y="12" width="38" height="38" rx="7" fill="#8DC8E8" stroke="#000" stroke-width="3" style="animation-delay:1.47s"/><rect class="wt" x="628" y="12" width="38" height="38" rx="7" fill="#8DC8E8" stroke="#000" stroke-width="3" style="animation-delay:1.40s"/><rect class="wt" x="260" y="58" width="38" height="38" rx="7" fill="#8DC8E8" stroke="#000" stroke-width="3" style="animation-delay:2.00s"/><rect class="wt" x="306" y="58" width="38" height="38" rx="7" fill="#8DC8E8" stroke="#000" stroke-width="3" style="animation-delay:1.93s"/><rect class="wt" x="352" y="58" width="38" height="38" rx="7" fill="#E8F3FA" stroke="#000" stroke-width="3" style="animation-delay:1.86s"/><rect class="wt" x="398" y="58" width="38" height="38" rx="7" fill="#8DC8E8" stroke="#000" stroke-width="3" style="animation-delay:1.79s"/><rect class="wt" x="444" y="58" width="38" height="38" rx="7" fill="#8DC8E8" stroke="#000" stroke-width="3" style="animation-delay:1.72s"/><rect class="wt" x="490" y="58" width="38" height="38" rx="7" fill="#E8F3FA" stroke="#000" stroke-width="3" style="animation-delay:1.65s"/><rect class="wt" x="536" y="58" width="38" height="38" rx="7" fill="#8DC8E8" stroke="#000" stroke-width="3" style="animation-delay:1.58s"/><rect class="wt hit" x="582" y="58" width="38" height="38" rx="7" fill="#8DC8E8" stroke="#000" stroke-width="3" style="animation-delay:1.51s"/><rect class="wt" x="628" y="58" width="38" height="38" rx="7" fill="#E8F3FA" stroke="#000" stroke-width="3" style="animation-delay:1.44s"/><rect class="wt" x="260" y="104" width="38" height="38" rx="7" fill="#8DC8E8" stroke="#000" stroke-width="3" style="animation-delay:2.04s"/><rect class="wt" x="306" y="104" width="38" height="38" rx="7" fill="#E8F3FA" stroke="#000" stroke-width="3" style="animation-delay:1.97s"/><rect class="wt" x="352" y="104" width="38" height="38" rx="7" fill="#8DC8E8" stroke="#000" stroke-width="3" style="animation-delay:1.90s"/><rect class="wt" x="398" y="104" width="38" height="38" rx="7" fill="#8DC8E8" stroke="#000" stroke-width="3" style="animation-delay:1.83s"/><rect class="wt" x="444" y="104" width="38" height="38" rx="7" fill="#E8F3FA" stroke="#000" stroke-width="3" style="animation-delay:1.76s"/><rect class="wt" x="490" y="104" width="38" height="38" rx="7" fill="#8DC8E8" stroke="#000" stroke-width="3" style="animation-delay:1.69s"/><rect class="wt hit" x="536" y="104" width="38" height="38" rx="7" fill="#8DC8E8" stroke="#000" stroke-width="3" style="animation-delay:1.62s"/><rect class="wt" x="582" y="104" width="38" height="38" rx="7" fill="#E8F3FA" stroke="#000" stroke-width="3" style="animation-delay:1.55s"/><rect class="wt" x="628" y="104" width="38" height="38" rx="7" fill="#8DC8E8" stroke="#000" stroke-width="3" style="animation-delay:1.48s"/><g class="mg"><circle cx="300" cy="62" r="42" fill="rgba(255,255,255,.35)" stroke="#000" stroke-width="7"/><path d="M330 92 L362 128" stroke="#000" stroke-width="12" stroke-linecap="round"/></g></svg></div><p class="def">An audit is a structured look at everything the client already publishes, so you can say what's working before you suggest anything new.</p><div class="l2-next" aria-hidden="true"><small>Coming up</small><span>Your Week at a Glance</span></div></section><section class="slide sl l2q" data-hand="4600"><p class="q-pad auto">For example, before an agency touches a charity's Instagram, it scrolls back through months of posts and asks questions like these.</p><div class="l2-rows"><div style="animation-delay:1.0s"><svg viewBox="0 0 170 76" aria-hidden="true"><rect x="6" y="34" width="34" height="34" rx="6" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="47" y="34" width="34" height="34" rx="6" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="88" y="34" width="34" height="34" rx="6" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="129" y="34" width="34" height="34" rx="6" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path class="hz" style="animation-delay:1.2s" transform="translate(42 2)" d="M12 22 C2 14 2 4 8 4 C11 4 12 7 12 8 C12 7 13 4 16 4 C22 4 22 14 12 22 Z" fill="#0057B8" stroke="#000" stroke-width="2.5"/><path class="hz" style="animation-delay:1.4s" transform="translate(124 2)" d="M12 22 C2 14 2 4 8 4 C11 4 12 7 12 8 C12 7 13 4 16 4 C22 4 22 14 12 22 Z" fill="#0057B8" stroke="#000" stroke-width="2.5"/><path class="hz" style="animation-delay:1.6s" transform="translate(54 2)" d="M12 22 C2 14 2 4 8 4 C11 4 12 7 12 8 C12 7 13 4 16 4 C22 4 22 14 12 22 Z" fill="#0057B8" stroke="#000" stroke-width="2.5"/><path class="hz" style="animation-delay:1.8s" transform="translate(112 2)" d="M12 22 C2 14 2 4 8 4 C11 4 12 7 12 8 C12 7 13 4 16 4 C22 4 22 14 12 22 Z" fill="#0057B8" stroke="#000" stroke-width="2.5"/></svg><p>Which posts did people actually respond to?</p></div><div style="animation-delay:2.1s"><svg viewBox="0 0 170 76" aria-hidden="true"><g class=""><circle cx="14" cy="14" r="8" fill="#0057B8" stroke="#000" stroke-width="2.5"/><rect x="30" y="7" width="17" height="15" rx="3" fill="#8DC8E8" stroke="#000" stroke-width="2.5"/><rect x="53" y="7" width="17" height="15" rx="3" fill="#8DC8E8" stroke="#000" stroke-width="2.5"/><rect x="76" y="7" width="17" height="15" rx="3" fill="#8DC8E8" stroke="#000" stroke-width="2.5"/><rect x="99" y="7" width="17" height="15" rx="3" fill="#8DC8E8" stroke="#000" stroke-width="2.5"/><rect x="122" y="7" width="17" height="15" rx="3" fill="#8DC8E8" stroke="#000" stroke-width="2.5"/><rect x="145" y="7" width="17" height="15" rx="3" fill="#8DC8E8" stroke="#000" stroke-width="2.5"/></g><g class="qt"><circle cx="14" cy="38" r="8" fill="#E4E4E4" stroke="#000" stroke-width="2.5"/><rect x="30" y="31" width="17" height="15" rx="3" fill="#8DC8E8" stroke="#000" stroke-width="2.5"/><rect x="53" y="31" width="17" height="15" rx="3" fill="#8DC8E8" stroke="#000" stroke-width="2.5"/><rect x="76" y="31" width="17" height="15" rx="3" fill="#8DC8E8" stroke="#000" stroke-width="2.5"/><rect x="99" y="31" width="17" height="15" rx="3" fill="#8DC8E8" stroke="#000" stroke-width="2.5"/><rect x="122" y="31" width="17" height="15" rx="3" fill="#8DC8E8" stroke="#000" stroke-width="2.5"/><rect x="145" y="31" width="17" height="15" rx="3" fill="#8DC8E8" stroke="#000" stroke-width="2.5"/></g><g class=""><circle cx="14" cy="62" r="8" fill="#0057B8" stroke="#000" stroke-width="2.5"/><rect x="30" y="55" width="17" height="15" rx="3" fill="#8DC8E8" stroke="#000" stroke-width="2.5"/><rect x="53" y="55" width="17" height="15" rx="3" fill="#8DC8E8" stroke="#000" stroke-width="2.5"/><rect x="76" y="55" width="17" height="15" rx="3" fill="#8DC8E8" stroke="#000" stroke-width="2.5"/><rect x="99" y="55" width="17" height="15" rx="3" fill="#8DC8E8" stroke="#000" stroke-width="2.5"/><rect x="122" y="55" width="17" height="15" rx="3" fill="#8DC8E8" stroke="#000" stroke-width="2.5"/><rect x="145" y="55" width="17" height="15" rx="3" fill="#8DC8E8" stroke="#000" stroke-width="2.5"/></g></svg><p>Which channels have gone quiet?</p></div><div style="animation-delay:3.2s"><svg viewBox="0 0 170 76" aria-hidden="true"><rect x="10" y="6" width="64" height="64" rx="10" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M24 54 L40 34 L52 46 L62 38" fill="none" stroke="#FFF" stroke-width="4" stroke-linecap="round"/><rect x="96" y="6" width="64" height="64" rx="10" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="128" cy="32" r="14" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M108 60 H148" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><p>Does the account in Brazil look like the one in the U.S.?</p></div></div></section><section class="slide sl l2d" data-hand="4200"><p class="q-pad auto">What the agency finds goes into a <b>discovery report</b>. That's the document a strategist presents to the client before proposing any new campaign direction.</p><div class="l2-doc" aria-hidden="true"><svg viewBox="0 0 640 120" aria-hidden="true"><g class="nt" style="--tx:300px;animation-delay:0.7s"><rect x="30" y="30" width="70" height="52" rx="6" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M42 48 H86 M42 62 H74" stroke="#000" stroke-width="3" stroke-linecap="round"/></g><g class="nt" style="--tx:190px;animation-delay:1.0s"><rect x="150" y="56" width="70" height="52" rx="6" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M162 74 H206 M162 88 H194" stroke="#000" stroke-width="3" stroke-linecap="round"/></g><g class="nt" style="--tx:90px;animation-delay:1.3s"><rect x="260" y="22" width="70" height="52" rx="6" fill="#E8F3FA" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M272 40 H316 M272 54 H304" stroke="#000" stroke-width="3" stroke-linecap="round"/></g><g class="dc"><path d="M380 6 H446 L476 36 V114 H380 Z" fill="#FFF" stroke="#000" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M446 6 V36 H476" fill="none" stroke="#000" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M396 56 H460 M396 74 H460 M396 92 H440" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></g></svg></div><p class="q-pad p2">That's your seat this week: the strategist and the researcher. You'll find out where Make-A-Wish's communications stand today, both globally and in one country you choose.</p><div class="l2-seats" aria-hidden="true"><span class="lit" style="animation-delay:3.3s"><svg class="" viewBox="0 0 60 60" style="height:44px;width:auto;display:block" aria-hidden="true"><g><rect x="10" y="6" width="40" height="36" rx="9" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="6" y="44" width="48" height="11" rx="5" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></g></svg><svg viewBox="0 0 60 60" style="height:34px;width:auto;display:block" aria-hidden="true"><circle cx="30" cy="30" r="24" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M30 12 L36 30 L30 48 L24 30 Z" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="30" cy="30" r="3.5" fill="#FFF" stroke="#000" stroke-width="2"/></svg></span><span class="lit" style="animation-delay:3.5s"><svg class="" viewBox="0 0 60 60" style="height:44px;width:auto;display:block" aria-hidden="true"><g><rect x="10" y="6" width="40" height="36" rx="9" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="6" y="44" width="48" height="11" rx="5" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></g></svg><svg viewBox="0 0 60 60" style="height:34px;width:auto;display:block" aria-hidden="true"><circle cx="25" cy="25" r="16" fill="#E8F3FA" stroke="#000" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M37 37 L54 54" stroke="#000" stroke-width="7" stroke-linecap="round"/></svg></span><span class="" style="animation-delay:3.7s"><svg class="" viewBox="0 0 60 60" style="height:44px;width:auto;display:block" aria-hidden="true"><g><rect x="10" y="6" width="40" height="36" rx="9" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="6" y="44" width="48" height="11" rx="5" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></g></svg><svg viewBox="0 0 60 60" style="height:34px;width:auto;display:block" aria-hidden="true"><path d="M12 48 L16 34 L42 8 L52 18 L26 44 Z" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M16 34 L26 44" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M12 48 L20 46" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M38 12 L48 22" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span><span class="" style="animation-delay:3.9s"><svg class="" viewBox="0 0 60 60" style="height:44px;width:auto;display:block" aria-hidden="true"><g><rect x="10" y="6" width="40" height="36" rx="9" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="6" y="44" width="48" height="11" rx="5" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></g></svg><svg viewBox="0 0 60 60" style="height:34px;width:auto;display:block" aria-hidden="true"><rect x="6" y="14" width="18" height="40" rx="4" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="22" y="10" width="18" height="40" rx="4" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" transform="rotate(14 31 30)"/><rect x="36" y="8" width="18" height="40" rx="4" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" transform="rotate(28 45 28)"/></svg></span><span class="" style="animation-delay:4.1s"><svg class="" viewBox="0 0 60 60" style="height:44px;width:auto;display:block" aria-hidden="true"><g><rect x="10" y="6" width="40" height="36" rx="9" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="6" y="44" width="48" height="11" rx="5" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></g></svg><svg viewBox="0 0 60 60" style="height:34px;width:auto;display:block" aria-hidden="true"><rect x="6" y="10" width="48" height="40" rx="5" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M10 46 L24 30 L33 39 L40 32 L50 46 Z" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="42" cy="20" r="4.5" fill="#0057B8" stroke="#000" stroke-width="2"/></svg></span><span class="" style="animation-delay:4.3s"><svg class="" viewBox="0 0 60 60" style="height:44px;width:auto;display:block" aria-hidden="true"><g><rect x="10" y="6" width="40" height="36" rx="9" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="6" y="44" width="48" height="11" rx="5" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></g></svg><svg viewBox="0 0 60 60" style="height:34px;width:auto;display:block" aria-hidden="true"><path d="M8 12 H52 V40 H26 L14 52 V40 H8 Z" fill="#E8F3FA" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M17 22 H43 M17 30 H35" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span></div></section><section class="slide sl l2r" data-hand="4800"><p class="q-pad auto">📌 Remember the resume card from Know Your Host Company and Business Challenge? Its first line is</p><div class="l2-card auto d1"><div class="hd" aria-hidden="true"><i></i><em></em></div><p class="ln"><i><span style="animation-delay:1.20s">"Conducted </span><span style="animation-delay:1.37s">a </span><span style="animation-delay:1.54s">communications </span><span style="animation-delay:1.71s">audit </span><span style="animation-delay:1.88s">to </span><span style="animation-delay:2.05s">evaluate </span><span style="animation-delay:2.22s">brand </span><span style="animation-delay:2.39s">consistency, </span><span style="animation-delay:2.56s">audience </span><span style="animation-delay:2.73s">engagement, </span><span style="animation-delay:2.90s">and </span><span style="animation-delay:3.07s">campaign </span><span style="animation-delay:3.24s">effectiveness." </span></i></p></div><p class="stp">That line is this project.</p></section><section class="slide sl l2w" data-hand="3600"><span class="title-card">Your Week at a Glance</span><div class="l2-road" aria-hidden="true"><span class="ln"></span><div class="wp" style="animation-delay:.5s"><span class="c"><svg viewBox="0 0 60 60" style="height:44px;width:auto" aria-hidden="true"><path d="M30 16 C22 10 12 10 6 12 V48 C12 46 22 46 30 52 C38 46 48 46 54 48 V12 C48 10 38 10 30 16 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M30 16 V52" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span><b>Get to Know the Client</b></div><div class="wp" style="animation-delay:1s"><span class="c"><svg viewBox="0 0 60 60" style="height:46px;width:auto" aria-hidden="true"><rect x="8" y="4" width="30" height="52" rx="6" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="38" cy="32" r="12" fill="#E8F3FA" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M47 41 L56 50" stroke="#000" stroke-width="6" stroke-linecap="round"/></svg></span><b>Audit the Communications</b></div><div class="end"><svg viewBox="0 0 50 60" style="height:60px;width:auto" aria-hidden="true"><path d="M6 4 H32 L44 16 V56 H6 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M32 4 V16 H44" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M13 28 H37 M13 37 H37 M13 46 H29" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></div></div><div class="l2-cols"><div style="animation-delay:1.8s"><span class="q-k">What you'll do</span><p>Learn how one person covers a whole team's work, find out who Make-A-Wish talks to, and choose your country</p></div><div style="animation-delay:2.3s"><span class="q-k">What you'll do</span><p>Learn what a full audit covers, run one across every channel with AI helping you find patterns, then set up Canva</p></div></div></section><section class="slide sl l2w"><div class="l2-road" aria-hidden="true"><span class="ln"></span><div class="wp" style="animation-delay:.2s"><span class="c"><svg viewBox="0 0 60 60" style="height:44px;width:auto" aria-hidden="true"><path d="M30 16 C22 10 12 10 6 12 V48 C12 46 22 46 30 52 C38 46 48 46 54 48 V12 C48 10 38 10 30 16 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M30 16 V52" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span><b>Get to Know the Client</b></div><div class="wp" style="animation-delay:.4s"><span class="c"><svg viewBox="0 0 60 60" style="height:46px;width:auto" aria-hidden="true"><rect x="8" y="4" width="30" height="52" rx="6" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="38" cy="32" r="12" fill="#E8F3FA" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M47 41 L56 50" stroke="#000" stroke-width="6" stroke-linecap="round"/></svg></span><b>Audit the Communications</b></div><div class="end" style="animation-delay:.6s"><svg viewBox="0 0 50 60" style="height:60px;width:auto" aria-hidden="true"><path d="M6 4 H32 L44 16 V56 H6 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M32 4 V16 H44" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M13 28 H37 M13 37 H37 M13 46 H29" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></div></div><div class="l2-cols"><div class="got" style="animation-delay:.9s"><span class="q-k">What you'll have at the end</span><p>Your <b>Client Snapshot</b></p></div><div class="got" style="animation-delay:1.3s"><span class="q-k">What you'll have at the end</span><p><b>Section 1</b> of your discovery report: the audit, and a Canva Pro account</p></div></div><div class="l2-arc"><svg viewBox="0 0 600 54" preserveAspectRatio="none" aria-hidden="true"><path d="M120 6 C160 50 420 50 470 10" fill="none" stroke="#0057B8" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M452 6 L472 8 L466 28" fill="none" stroke="#0057B8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></div><p class="last"><b>One step builds the next:</b> the questions you write in your snapshot are the questions your audit has to answer.</p></section>
+  <!-- forward arrow -->
+  <button class="fwd" id="fwd" type="button" aria-label="Next slide">
+    <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12 L19 12 M13 6 L19 12 L13 18" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+
+  <!-- pointing hand cue -->
+  <svg class="hand" id="hand" viewBox="0 0 58 64" aria-hidden="true"><path d="M22 6 c0-3.5 6-3.5 6 0 v22 l2-1 c0-3.5 6-3.5 6 0 v2 c0-3.5 6-3.5 6 0 v3 c0-3.5 6-3.5 6 0 v12 c0 10-6 16-15 16 h-5 c-6 0-9-3-12-8 l-8-13 c-2-3 2-6 5-3 l6 6 z" fill="#FFFFFF" stroke="#000" stroke-width="3" stroke-linejoin="round"/><line x1="28" y1="30" x2="28" y2="38" stroke="#000" stroke-width="2"/><line x1="36" y1="31" x2="36" y2="38" stroke="#000" stroke-width="2"/><line x1="44" y1="33" x2="44" y2="39" stroke="#000" stroke-width="2"/></svg>
+</div>
+
+<script>
+  document.querySelectorAll('.tabset').forEach(ts => {
+    const tabs = [...ts.querySelectorAll('.tab3')], panes = [...ts.querySelectorAll('.pane3')];
+    tabs.forEach((t, i) => t.addEventListener('click', () => { tabs.forEach((x, k) => x.setAttribute('aria-selected', k === i ? 'true' : 'false')); panes.forEach((p, k) => p.classList.toggle('on', k === i)); }));
+  });
+  document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', () => {
+    const t = document.getElementById(b.dataset.copy).textContent.trim().replace(/^"|"$/g, '');
+    const done = () => { b.setAttribute('aria-pressed', 'true'); b.textContent = '✓ Copied'; setTimeout(() => { b.setAttribute('aria-pressed', 'false'); b.textContent = '⧉ Copy prompt'; }, 1800); };
+    const fallback = () => { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove(); done(); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
+  }));
+
+  window.W = Object.assign(window.W || {}, { onSlide: () => closePops() });
+  function closePops() {
+    document.querySelectorAll('.hbtn[data-pop]').forEach(b => { b.setAttribute('aria-expanded', 'false'); document.getElementById(b.dataset.pop).classList.remove('show'); });
+  }
+  document.querySelectorAll('.hbtn[data-pop]').forEach(b => b.addEventListener('click', () => {
+    const open = b.getAttribute('aria-expanded') === 'true';
+    closePops();
+    if (!open) { b.setAttribute('aria-expanded', 'true'); document.getElementById(b.dataset.pop).classList.add('show'); }
+  }));
+
+  // Fill the whole embed: scale so the canvas is at least 800x600, then stretch it to the embed's shape
+  const canvas = document.getElementById('canvas');
+  function fit() {
+    const w = window.innerWidth, h = window.innerHeight;
+    const scale = Math.min(w / 800, h / 600);
+    canvas.style.width = (w / scale) + 'px';
+    canvas.style.height = (h / scale) + 'px';
+    canvas.style.transform = `scale(${scale})`;
+    placeHand();
+  }
+  const W = window.W || {};
+  const slides = [...document.querySelectorAll('.slide')];
+  document.getElementById('dots').innerHTML = slides.map(() => '<span class="dot"></span>').join('');
+  const dots = [...document.querySelectorAll('.dot')];
+  const fwd = document.getElementById('fwd'), back = document.getElementById('back'), hand = document.getElementById('hand');
+  let current = 0, handTimer;
+
+  const gateOf = s => s.dataset.gate ? s.querySelector(s.dataset.gate) : null;
+  const locked = s => !!s.dataset.gate && !s.classList.contains('opened');
+  // until a gate is tapped the hand points at it; otherwise it points at the forward arrow
+  function placeHand() {
+    const s = slides[current], g = locked(s) ? gateOf(s) : null;
+    hand.classList.toggle('on-gate', !!g);
+    if (g) {
+      const c = canvas.getBoundingClientRect(), r = g.getBoundingClientRect(), k = c.width / canvas.offsetWidth;
+      hand.style.left = ((r.left + r.width * 0.65 - c.left) / k) + 'px';
+      hand.style.top = ((r.top + r.height * 0.55 - c.top) / k) + 'px';
+    } else { hand.style.left = ''; hand.style.top = ''; }
+  }
+  function showFwd(delay) {
+    const s = slides[current];
+    fwd.classList.toggle('hidden', current === slides.length - 1 || locked(s));
+    hand.style.opacity = 0;
+    clearTimeout(handTimer);
+    if (current < slides.length - 1 || locked(s)) handTimer = setTimeout(() => { placeHand(); hand.style.opacity = 1; }, delay != null ? delay : +(s.dataset.hand || 2600));
+  }
+  function go(to) {
+    slides.forEach((s, i) => s.classList.toggle('active', i === to));
+    current = to;
+    dots.forEach((d, i) => d.className = 'dot' + (i < current ? ' done' : i === current ? ' now' : ''));
+    back.classList.toggle('hidden', current === 0);
+    // load a clip only on its slide, and unload it when leaving so it stops playing
+    document.querySelectorAll('iframe[data-src]').forEach(f => {
+      const on = f.closest('.slide') === slides[current];
+      if (on && !f.getAttribute('src')) f.src = f.dataset.src; else if (!on && f.getAttribute('src')) f.removeAttribute('src');
+    });
+    if (W.onSlide) W.onSlide(current, slides[current]);
+    showFwd();
+  }
+  slides.forEach(s => {
+    const g = gateOf(s); if (!g) return;
+    g.addEventListener('click', () => {
+      if (s.classList.contains('opened')) return;
+      s.classList.add('opened');
+      if (W.onOpen) W.onOpen(s);
+      showFwd(+(s.dataset.after || 1600));
+    });
+  });
+  fwd.addEventListener('click', () => { if (current < slides.length - 1) go(current + 1); });
+  back.addEventListener('click', () => { if (current > 0) go(current - 1); });
+  document.getElementById('restart').addEventListener('click', () => { slides.forEach(s => s.classList.remove('opened')); if (W.onRestart) W.onRestart(); go(0); });
+  window.addEventListener('resize', fit);
+  // preview helper: #N opens slide N; add "open" (e.g. #4open) to show a gated slide already opened
+  const start = parseInt(location.hash.slice(1), 10);
+  const target = start >= 1 && start <= slides.length ? start - 1 : 0;
+  if (location.hash.includes('open')) { slides[target].classList.add('opened'); if (W.onOpen) W.onOpen(slides[target]); }
+  go(target);
+  fit();
+</script>
+</body>
+</html>
