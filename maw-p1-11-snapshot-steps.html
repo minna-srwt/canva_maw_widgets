@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Write Your Client Snapshot: What You'll Do</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Text:ital@0;1&family=Inter:ital,wght@0,400;0,600;0,700;0,800;1,400;1,700&display=swap" rel="stylesheet">
+<style>
+  :root { --black: #000000; --white: #FFFFFF; --gray: #E4E4E4; --soft: #F4F4F4; --blue-50: #E8F3FA; --blue-200: #8DC8E8; --blue: #0057B8; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--white); }
+  body { font-family: 'Inter', sans-serif; color: var(--black); }
+  .serif { font-family: 'DM Serif Text', serif; font-weight: 400; }
+  /* Canvas is designed at 600px tall; its width stretches to fill the embed (set by the script) */
+  .canvas { position: absolute; top: 0; left: 0; width: 800px; height: 600px; transform-origin: top left; background: var(--white); overflow: hidden; }
+  .topbar { position: absolute; top: 0; left: 0; right: 0; height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; z-index: 6; }
+  .topleft, .topright { display: flex; align-items: center; gap: 12px; }
+  .dots { display: flex; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--white); border: 1.5px solid var(--black); transition: all .3s; }
+  .dot.done { background: var(--gray); }
+  .dot.now { background: var(--black); transform: scale(1.3); }
+  .restart { font-family: 'Inter', sans-serif; font-size: 16px; font-weight: 600; background: var(--white); border: 1.5px solid var(--black); color: var(--black); border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+  .restart:hover { background: var(--gray); }
+  .slide { position: absolute; inset: 0; padding: 70px 40px 30px; opacity: 0; pointer-events: none; transition: opacity .45s ease; overflow: hidden; }
+  .slide.active { opacity: 1; pointer-events: auto; }
+  .auto { opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .5s ease; }
+  .slide.active .auto { opacity: 1; transform: none; }
+  .d1 { transition-delay: .4s !important; } .d2 { transition-delay: .9s !important; } .d3 { transition-delay: 1.4s !important; } .d4 { transition-delay: 1.9s !important; } .d5 { transition-delay: 2.4s !important; }
+  a { color: var(--black); text-decoration: underline; text-decoration-color: var(--blue); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+  a:hover { color: var(--blue); }
+  p, li { font-size: 25px; line-height: 1.42; }
+  .pad { margin-right: 104px; }
+  .kick { font-size: 25px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--blue); }
+  .stmt { font-family: 'DM Serif Text', serif; font-size: 40px; line-height: 1.15; }
+  .stmt b, .hl { font-weight: 400; color: var(--blue); }
+  .fwd { position: absolute; right: 30px; bottom: 28px; width: 84px; height: 84px; border-radius: 50%; border: 3px solid var(--black); background: var(--blue); cursor: pointer; z-index: 7; display: flex; align-items: center; justify-content: center; animation: bob 1.4s ease-in-out infinite; box-shadow: 0 6px 0 var(--black); transition: opacity .3s; }
+  .fwd:hover { background: var(--black); }
+  @keyframes bob { 0%,100% { transform: translateX(0); } 50% { transform: translateX(9px); } }
+  .back { width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--black); background: var(--white); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: opacity .3s; }
+  .back:hover { background: var(--gray); }
+  .hidden { opacity: 0 !important; pointer-events: none !important; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
+  .hand { position: absolute; width: 62px; height: 68px; z-index: 8; pointer-events: none; animation: tap 1.4s ease-in-out infinite; transition: opacity .3s; opacity: 0; right: 22px; bottom: 6px; }
+  .hand.on-gate { right: auto; bottom: auto; }
+  @keyframes tap { 0%,100% { transform: translate(0,0) rotate(-12deg); } 50% { transform: translate(-6px,-10px) rotate(-12deg); } }
+  /* video slides: the clip takes most of the slide */
+  .vslide { display: flex; flex-direction: column; gap: 14px; padding-bottom: 26px; }
+  .vwrap { flex: 1; min-height: 0; display: flex; justify-content: center; padding-right: 104px; }
+  .video { height: 100%; max-width: 100%; aspect-ratio: 16 / 9; border: 4px solid var(--black); border-radius: 18px; overflow: hidden; background: var(--blue-50); box-shadow: 8px 8px 0 var(--blue); }
+  .video iframe { width: 100%; height: 100%; border: 0; display: block; }
+  /* a big statement that slams in */
+  .slam { opacity: 0; transform: scale(1.14); transition: opacity .45s ease, transform .6s cubic-bezier(.3,1.4,.5,1); }
+  .slide.active .slam { opacity: 1; transform: none; }
+  /* a heading that moved inside a widget, shown as a dropped title card */
+  .title-card { align-self: flex-start; font-family: 'DM Serif Text', serif; font-size: 36px; line-height: 1.1; padding: 12px 22px; border: 3px solid var(--black); border-radius: 14px; background: var(--blue-50); box-shadow: 7px 7px 0 var(--blue); opacity: 0; transform: translateY(-70px) rotate(-3deg); transition: opacity .3s ease .15s, transform .6s cubic-bezier(.3,1.5,.5,1) .15s; }
+  .slide.active .title-card { opacity: 1; transform: rotate(-1deg); }
+  @keyframes popin { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: scale(1); } }
+  @keyframes shake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-6px,3px); } 50% { transform: translate(5px,-3px); } 75% { transform: translate(-3px,2px); } }
+
+  .col { display: flex; flex-direction: column; gap: 14px; padding-bottom: 24px; }
+  .sh { display: flex; align-items: center; gap: 14px; }
+  .sh .n { flex: none; min-width: 56px; height: 56px; padding: 0 8px; border-radius: 14px; border: 3px solid var(--black); background: var(--white); box-shadow: 4px 4px 0 var(--blue-200); display: flex; align-items: center; justify-content: center; font-family: 'DM Serif Text', serif; font-size: 32px; }
+  .sh h3 { font-family: 'DM Serif Text', serif; font-weight: 400; font-size: 34px; line-height: 1.1; }
+  .spacer { flex: 1; }
+  .callout { border: 3px solid var(--black); border-radius: 18px; padding: 14px 18px; background: var(--blue-50); box-shadow: 7px 7px 0 var(--blue); }
+  .vs { display: inline-flex; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 50%; border: 3px solid var(--black); background: var(--blue); color: var(--white); font-family: 'DM Serif Text', serif; font-size: 25px; flex: none; }
+  .lab { font-size: 25px; font-weight: 700; line-height: 1.2; text-align: center; }
+  .pop-in { opacity: 0; transform: scale(.4); }
+  .slide.active .pop-in { animation: popin2 .5s cubic-bezier(.3,1.6,.5,1) forwards; }
+  @keyframes popin2 { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
+
+  .help { position: relative; display: flex; gap: 12px; padding-right: 110px; }
+  .hbtn { font: inherit; font-size: 16px; font-weight: 700; padding: 9px 16px; border-radius: 999px; border: 2.5px solid var(--black); background: var(--white); cursor: pointer; }
+  .hbtn[aria-expanded="true"] { background: var(--black); color: var(--white); }
+  .pop { position: absolute; left: 0; right: 110px; bottom: calc(100% + 10px); display: grid; grid-template-columns: 34px 1fr; gap: 10px; padding: 12px 16px; border-radius: 14px; font-size: 25px; line-height: 1.38; background: var(--white); opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .25s, transform .25s; box-shadow: 0 8px 24px rgba(0,0,0,.15); z-index: 4; }
+  .pop.check { border: 3px solid var(--black); } .pop.stuck { border: 3px dashed var(--black); }
+  .pop.show { opacity: 1; transform: none; pointer-events: auto; }
+
+  .slide, .page { font-size: 25px; line-height: 1.42; }
+  .tplbtn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: var(--white); border: 2.5px solid var(--black); color: var(--black); font-size: 16px; font-weight: 800; text-decoration: none; box-shadow: 0 3px 0 var(--blue); white-space: nowrap; }
+  .tplbtn:hover { background: var(--black); color: var(--white); }
+  .tplbtn:hover svg path, .tplbtn:hover svg line { stroke: var(--white); }
+  .s1 { display: flex; flex-direction: column; justify-content: center; gap: 16px; padding-bottom: 30px; }
+  .art { display: flex; justify-content: center; align-items: center; margin-right: 104px; }
+  .art svg { max-height: 150px; width: auto; max-width: 100%; }
+  .check { display: grid; grid-template-columns: 34px 1fr; gap: 10px; padding: 12px 16px; border: 3px solid var(--black); border-radius: 14px; font-size: 25px; line-height: 1.38; background: var(--blue-50); }
+  .where { align-self: flex-start; font-size: 25px; font-weight: 700; padding: 4px 14px; border-radius: 999px; border: 2.5px solid var(--black); background: var(--blue-50); color: var(--blue); }
+  .bul { display: flex; flex-direction: column; gap: 8px; margin-right: 104px; }
+  .bul li { list-style: none; position: relative; padding-left: 34px; line-height: 1.32; }
+  .bul li::before { content: ''; position: absolute; left: 6px; top: 12px; width: 13px; height: 13px; border-radius: 4px; background: var(--blue); border: 2px solid var(--black); }
+  .quote { border-left: 8px solid var(--blue); padding: 6px 0 6px 20px; margin-right: 104px; font-family: 'DM Serif Text', serif; font-size: 34px; line-height: 1.2; }
+  .attr { font-size: 25px; margin-right: 104px; }
+  .tabs3 { display: flex; flex-wrap: wrap; gap: 10px; margin-right: 104px; }
+  .tab3 { font: inherit; font-size: 25px; font-weight: 800; padding: 6px 16px; border-radius: 999px; border: 3px solid var(--black); background: var(--white); cursor: pointer; }
+  .tab3[aria-selected="true"] { background: var(--blue); color: var(--white); }
+  .pane3 { display: none; } .pane3.on { display: flex; }
+  .card3 { flex-direction: column; gap: 10px; border: 3px solid var(--black); border-radius: 18px; padding: 12px 16px; background: var(--blue-50); box-shadow: 7px 7px 0 var(--blue); margin-right: 104px; }
+  .fld b { display: block; font-size: 25px; font-weight: 800; color: var(--blue); line-height: 1.2; }
+  .fld span { line-height: 1.32; }
+  .bubble { border: 3px solid var(--black); border-radius: 18px 18px 18px 4px; padding: 12px 16px; background: var(--blue-50); font-style: italic; font-size: 25px; line-height: 1.4; margin-right: 104px; }
+  .copy[aria-pressed="true"] { background: var(--blue); color: var(--white); }
+  .copyrow { display: flex; gap: 12px; align-items: center; }
+  .tb { border-collapse: separate; border-spacing: 0; margin-right: 104px; width: calc(100% - 104px); }
+  .tb th, .tb td { border: 2.5px solid var(--black); padding: 8px 10px; font-size: 25px; line-height: 1.25; text-align: left; vertical-align: top; }
+  .tb th { background: var(--blue-50); } .tb th.new { background: var(--blue); color: var(--white); }
+  .ppl { display: flex; justify-content: center; gap: 22px; margin-right: 104px; }
+  .ppl svg { height: 150px; width: auto; }
+  .ppl .bub { opacity: 0; transform: scale(.3); transform-origin: 50% 80%; }
+  .slide.active .ppl .bub { animation: popin2 .5s cubic-bezier(.3,1.6,.5,1) forwards; }
+  .slide.active .ppl .pp:nth-child(1) .bub { animation-delay: .5s; } .slide.active .ppl .pp:nth-child(2) .bub { animation-delay: .8s; } .slide.active .ppl .pp:nth-child(3) .bub { animation-delay: 1.1s; } .slide.active .ppl .pp:nth-child(4) .bub { animation-delay: 2.4s; }
+  .ai-line { font-size: 25px; line-height: 1.38; margin-right: 104px; }
+
+  .op { display: flex; gap: 22px; padding-bottom: 30px; }
+  .op.top { flex-direction: column; justify-content: center; }
+  .op.bottom { flex-direction: column-reverse; justify-content: center; }
+  .op.left { flex-direction: row-reverse; align-items: center; }
+  .op.right { flex-direction: row; align-items: center; }
+  .op.center { flex-direction: column; justify-content: center; align-items: center; }
+  .op .txt { display: flex; flex-direction: column; gap: 16px; }
+  .op.left .txt, .op.right .txt { flex: 1; min-width: 0; }
+  .op.top .txt, .op.bottom .txt { margin-right: 104px; }
+  .op .stmt { font-size: 44px; line-height: 1.14; }
+  .op .stmt.long { font-size: 38px; }
+  .scene { position: relative; flex: none; }
+  .op.top .scene, .op.bottom .scene { align-self: center; margin-right: 104px; }
+  .hookrest { margin-right: 0; }
+  .u { position: absolute; }
+  @keyframes p_pop { from { opacity: 0; transform: scale(.2); } to { opacity: 1; transform: scale(1); } }
+  @keyframes p_up { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
+  @keyframes p_fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes p_draw { to { stroke-dashoffset: 0; } }
+  @keyframes p_bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  @keyframes p_stamp { 0% { opacity: 0; transform: scale(2.4) rotate(-14deg); } 60% { opacity: 1; transform: scale(.9) rotate(-6deg); } 100% { opacity: 1; transform: scale(1) rotate(-6deg); } }
+  @keyframes p_shake { 0%,100% { transform: translate(0,0) rotate(0); } 20% { transform: translate(-5px,2px) rotate(-3deg); } 40% { transform: translate(5px,-2px) rotate(3deg); } 60% { transform: translate(-4px,1px) rotate(-2deg); } 80% { transform: translate(3px,-1px) rotate(2deg); } }
+
+  .sl { padding: 66px 40px 26px; }
+  .q-col { display: flex; flex-direction: column; gap: 12px; }
+  .q-col p { line-height: 1.36; }
+  .q-pad { margin-right: 104px; }
+  .q-chip { align-self: flex-start; font-family: 'DM Serif Text', serif; font-size: 30px; line-height: 1.1; padding: 8px 18px; border: 3px solid var(--black); border-radius: 12px; background: var(--blue-50); box-shadow: 6px 6px 0 var(--blue); opacity: 0; transform: translateY(-50px) rotate(-3deg); transition: opacity .3s ease .1s, transform .55s cubic-bezier(.3,1.5,.5,1) .1s; }
+  .slide.active .q-chip { opacity: 1; transform: rotate(-1deg); }
+  .q-tag { align-self: flex-start; font-size: 25px; font-weight: 700; padding: 3px 14px; border-radius: 999px; border: 2.5px solid var(--black); background: var(--blue-50); color: var(--blue); }
+  .q-grid { display: grid; gap: 20px; align-items: center; }
+  .q-qt { border-left: 8px solid var(--blue); padding: 2px 0 2px 16px; font-family: 'DM Serif Text', serif; font-size: 32px; line-height: 1.18; }
+  .q-qt b { color: var(--blue); font-weight: 400; }
+  .q-tick { display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: start; }
+  .q-tick .ic { font-size: 30px; line-height: 1.15; opacity: 0; } .slide.active .q-tick .ic { animation: p_stamp .4s ease forwards; }
+  .q-tick span:last-child { line-height: 1.3; }
+  .q-strike { position: relative; display: inline-block; }
+  .q-strike::after { content: ''; position: absolute; left: -4px; right: -4px; top: 52%; height: 5px; background: var(--black); transform: scaleX(0); transform-origin: left; }
+  .slide.active .q-strike::after { animation: q_strike .4s ease forwards; animation-delay: inherit; }
+  @keyframes q_strike { to { transform: scaleX(1); } }
+  .q-bub { border: 3px solid var(--black); border-radius: 18px 18px 18px 4px; padding: 6px 14px; background: var(--white); line-height: 1.25; }
+  .q-bub.v { background: var(--blue-50); }
+  .q-k { font-size: 25px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--blue); }
+  @keyframes q_on { to { opacity: 1; } } @keyframes q_off { to { opacity: 0; } }
+  .slide.tt { gap: 6px !important; padding-top: 62px !important; padding-bottom: 14px !important; } .tt p, .tt li { line-height: 1.3; } .tt .bul { gap: 2px; }
+  @keyframes q_pulse { 0% { box-shadow: 0 0 0 0 rgba(0,87,184,.55); } 100% { box-shadow: 0 0 0 26px rgba(0,87,184,0); } }
+
+  .slide.col { gap: 14px; }
+  .sh { flex-wrap: nowrap; margin-right: 104px; } .sh h3 { flex: 1; min-width: 0; }
+  .s11-ic { flex: none; margin-left: auto; opacity: 0; } .slide.active .s11-ic { animation: p_pop .5s cubic-bezier(.3,1.7,.5,1) .5s forwards; }
+  .s11-ic svg { display: block; height: 56px; width: auto; }
+  .s11-pt { flex: none; font-size: 25px; font-weight: 700; color: #0057B8; border: 2.5px solid #0057B8; border-radius: 999px; padding: 0 12px; white-space: nowrap; }
+  .copybig { align-self: flex-start; display: inline-flex; gap: 10px; align-items: center; padding: 12px 22px; border: 3px solid #000; border-radius: 999px; background: #0057B8; color: #FFF; font-weight: 800; text-decoration: none; box-shadow: 0 5px 0 #000; font-size: 25px; margin-right: 104px; }
+  .copybig:hover { background: #000; color: #FFF; }
+  .s11-cp { opacity: 0; } .slide.active .s11-cp { animation: s11_cp .7s cubic-bezier(.3,1.4,.5,1) 1s forwards; }
+  @keyframes s11_cp { from { opacity: 0; transform: translateX(-26px); } to { opacity: 1; transform: none; } }
+  .s11-nm { align-self: flex-start; font-family: 'DM Serif Text', serif; font-size: 30px; line-height: 1.2; border: 3px solid #000; border-radius: 10px; padding: 6px 14px; background: #E8F3FA; box-shadow: 6px 6px 0 #8DC8E8; margin-right: 104px; }
+  .s11-nm .ty { display: inline-block; clip-path: inset(0 100% 0 0); } .slide.active .s11-nm .ty { animation: s11_type 1.6s steps(40) 1.2s forwards; }
+  @keyframes s11_type { to { clip-path: inset(0 0 0 0); } }
+  .s11-ex { border-left: 8px solid #0057B8; padding: 2px 0 2px 16px; margin-right: 104px; }
+  .s11-tb { border-collapse: separate; border-spacing: 0; margin-right: 104px; width: calc(100% - 104px); }
+  .s11-tb th, .s11-tb td { border: 2.5px solid #000; padding: 8px 12px; font-size: 25px; line-height: 1.28; text-align: left; vertical-align: top; width: 50%; }
+  .s11-tb th { background: #E8F3FA; } .s11-tb th:first-child { background: #0057B8; color: #FFF; }
+  .s11-tb tr { opacity: 0; } .slide.active .s11-tb tr { animation: p_up .5s ease forwards; }
+  .s11-tb td.no { color: #000; background: #FFF; }
+  .s11-tb td.no span { background-image: linear-gradient(#000, #000); background-repeat: no-repeat; background-position: 0 55%; background-size: 0% 3px; }
+  .slide.active .s11-tb td.no span { animation: s11_strike .5s ease forwards; animation-delay: inherit; }
+  @keyframes s11_strike { to { background-size: 100% 3px; } }
+
+  .slide.col.s11-t { gap: 8px; padding-top: 70px; padding-bottom: 12px; } .s11-t .sh h3 { font-size: 30px; } .s11-t .s11-tb th, .s11-t .s11-tb td { padding: 4px 10px; line-height: 1.22; } .s11-t p { line-height: 1.3; }
+  .s11o { padding: 0; }
+  .s11o .stg { position: absolute; inset: 64px 144px 20px 40px; }
+  .s11o .rail { position: absolute; left: 0; top: 0; width: 80px; height: 100%; }
+  .s11o .rail svg { position: absolute; inset: 0; width: 80px; height: 100%; }
+  .s11o .wire { stroke-dasharray: 1200; stroke-dashoffset: 1200; } .s11o.active .wire { animation: p_draw 1.6s ease .3s forwards; }
+  .s11o .row { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 22px; height: 84px; }
+  .s11o .row .nn { flex: none; width: 66px; height: 66px; margin-left: 7px; border-radius: 50%; border: 4px solid #000; background: #FFF; display: flex; align-items: center; justify-content: center; font-family: 'DM Serif Text', serif; font-size: 34px; opacity: 0; transform: scale(.2); position: relative; z-index: 2; }
+  .s11o .row b { font-family: 'DM Serif Text', serif; font-weight: 400; font-size: 32px; line-height: 1.08; opacity: 0; transform: translateX(30px); }
+  .s11o.active .row .nn { animation: p_pop .45s cubic-bezier(.3,1.7,.5,1) forwards; }
+  .s11o.active .row b { animation: s11_in .5s cubic-bezier(.3,1.3,.5,1) forwards; }
+  @keyframes s11_in { to { opacity: 1; transform: none; } }
+  .s11o.active .row:first-child .nn { animation: p_pop .45s cubic-bezier(.3,1.7,.5,1) forwards, s11_glow 1.4s ease-in-out 5.2s infinite; }
+  @keyframes s11_glow { 0%,100% { box-shadow: 0 0 0 0 rgba(0,87,184,.6); background: #FFF; } 50% { box-shadow: 0 0 0 14px rgba(0,87,184,0); background: #E8F3FA; } }
+  .s11o .trv { position: absolute; left: 20px; top: 0; z-index: 3; opacity: 0; }
+  .s11o.active .trv { animation: s11_trv 2.2s cubic-bezier(.5,0,.4,1) 3s forwards; }
+  @keyframes s11_trv { 0% { opacity: 0; transform: translateY(var(--y5)); } 15% { opacity: 1; } 85% { opacity: 1; transform: translateY(-4px); } 100% { opacity: 0; transform: translateY(-4px) scale(1.8); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important; transition-delay: 0s !important; }
+  }
+</style>
+</head>
+<body>
+<div class="canvas" id="canvas">
+
+  <div class="topbar">
+    <div class="topleft">
+      <button class="back hidden" id="back" type="button" aria-label="Previous slide">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="dots" id="dots" aria-hidden="true"></div>
+    </div>
+    <div class="topright">
+      <a class="tplbtn tpl-link" href="#" target="_blank" rel="noopener">
+        <svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M1.5 1.5 h8.5 l4.5 4.5 v12.5 h-13 z" fill="#FFFFFF" stroke="#000" stroke-width="2" stroke-linejoin="round"/><line x1="4.5" y1="10" x2="11.5" y2="10" stroke="#000" stroke-width="2"/><line x1="4.5" y1="14" x2="11.5" y2="14" stroke="#000" stroke-width="2"/></svg>
+        Template ↗
+      </a>
+      <button class="restart" id="restart" type="button">↺ Start over</button>
+    </div>
+  </div>
+<section class="slide s11o active" data-hand="5000"><div class="stg"><div class="rail" aria-hidden="true"><svg viewBox="0 0 80 500" preserveAspectRatio="none"><path class="wire" d="M40 42 C70 80 10 110 40 145 C70 180 10 212 40 248 C70 284 10 316 40 351 C70 388 10 420 40 454" fill="none" stroke="#8DC8E8" stroke-width="8" stroke-linecap="round" stroke-dasharray="1 14"/></svg></div><div class="row" style="top:0px"><span class="nn" style="animation-delay:0.6s">1</span><b style="animation-delay:0.75s">Copy the template</b></div><div class="row" style="top:103px"><span class="nn" style="animation-delay:1.0s">2</span><b style="animation-delay:1.15s">Choose your country</b></div><div class="row" style="top:206px"><span class="nn" style="animation-delay:1.4s">3</span><b style="animation-delay:1.55s">Write who the client is</b></div><div class="row" style="top:309px"><span class="nn" style="animation-delay:1.8s">4</span><b style="animation-delay:1.95s">Scroll both accounts and note first impressions</b></div><div class="row" style="top:412px"><span class="nn" style="animation-delay:2.2s">5</span><b style="animation-delay:2.35s">Write your questions for the audit</b></div><span class="trv" style="--y5:420px" aria-hidden="true"><svg class="" viewBox="0 0 40 40" style="height:46px;width:auto" aria-hidden="true"><path d="M20 3 L25 15 L38 15.5 L28 24 L31.5 37 L20 29.5 L8.5 37 L12 24 L2 15.5 L15 15 Z" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round"/></svg></span></div></section><section class="slide col" data-hand="3000"><div class="sh auto"><span class="n">1</span><h3>Copy the template</h3><span class="s11-ic"><svg viewBox="0 0 80 64" style="height:56px;width:auto" aria-hidden="true"><path d="M6 6 H32 L42 16 V58 H6 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><g class="s11-cp"><path d="M34 6 H60 L70 16 V58 H34 Z" fill="#E8F3FA" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M42 34 H62 M42 44 H56" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></g></svg></span></div><p class="auto d1 pad">Open the Discovery Report template and make a copy. Rename it <b>"Discovery Report: Make-A-Wish International – [Your Name]"</b>.</p><a class="copybig tpl-link auto d2" href="#" target="_blank" rel="noopener">Make a copy of the Discovery Report template ↗</a><div class="spacer"></div><div class="help auto d3"><button class="hbtn" type="button" aria-expanded="false" data-pop="ok1">✅ Am I on track?</button><button class="hbtn" type="button" aria-expanded="false" data-pop="st1">😵‍💫 Stuck?</button><div class="pop check" id="ok1"><span class="ic">✅</span><span><b>You're on track if:</b> the copy sits in your own Drive with your name in the title, and you can type in it.</span></div><div class="pop stuck" id="st1"><span class="ic">😵‍💫</span><span><b>Troubleshoot:</b> if it opens as "view only," you're in the original. Use the link above again; it makes a fresh copy for you.</span></div></div></section><section class="slide col" data-hand="3000"><div class="sh auto"><span class="n">2</span><h3>Choose your country</h3><span class="s11-ic"><svg viewBox="0 0 50 60" style="height:56px;width:auto" aria-hidden="true"><path d="M25 4 C14 4 7 12 7 22 C7 36 25 56 25 56 C25 56 43 36 43 22 C43 12 36 4 25 4 Z" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="25" cy="22" r="7" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span></div><p class="auto d1 pad">Choose one of the five countries from Know About the Client: <b>Germany, France, India, Brazil or Mexico.</b> Write it in <b>Your country</b>, with one or two lines on why.</p><p class="auto d2 s11-ex">If you speak the language, or have family roots there, that's a real edge: you'll notice what lands with people there in a way an outside agency wouldn't.</p><div class="spacer"></div><div class="help auto d3"><button class="hbtn" type="button" aria-expanded="false" data-pop="ok2">✅ Am I on track?</button><button class="hbtn" type="button" aria-expanded="false" data-pop="st2">😵‍💫 Stuck?</button><div class="pop check" id="ok2"><span class="ic">✅</span><span><b>You're on track if:</b> your reason is about <i>you and the country</i> ("I speak Portuguese and grew up following Brazilian creators"), not just "it seemed interesting."</span></div><div class="pop stuck" id="st2"><span class="ic">😵‍💫</span><span><b>Troubleshoot:</b> don't speak any of the five languages? Choose anyway. Your browser's translate feature handles captions and bios well enough for an audit. Note it in your reason, so you remember to double-check tone with a native speaker if you can.</span></div></div></section><section class="slide col" data-hand="3000"><div class="sh auto"><span class="n">3</span><h3>Write who the client is</h3><span class="s11-ic"><svg viewBox="0 0 70 60" style="height:56px;width:auto" aria-hidden="true"><path d="M8 8 H62 V40 H30 L16 54 V40 H8 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M18 20 H52 M18 30 H42" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span></div><p class="auto d1 pad">Fill in <b>Who the client is</b> in 3–4 lines, in your own words:</p><ul class="bul auto d2"><li>the mission</li><li>what a wish is, and who's eligible</li><li>the audiences it needs</li></ul><div class="spacer"></div><div class="help auto d3"><button class="hbtn" type="button" aria-expanded="false" data-pop="ok3">✅ Am I on track?</button><button class="hbtn" type="button" aria-expanded="false" data-pop="st3">😵‍💫 Stuck?</button><div class="pop check" id="ok3"><span class="ic">✅</span><span><b>You're on track if:</b> someone who has never heard of Make-A-Wish could read your lines and explain it back. And if you named the audiences, not just "people."</span></div><div class="pop stuck" id="st3"><span class="ic">😵‍💫</span><span><b>Troubleshoot:</b> stuck, or copying sentences? Close the earlier pages, and write it the way you'd explain it to a friend. Then check it against the six-audience table in Know About the Client.</span></div></div></section><section class="slide col" data-hand="2600"><div class="sh auto"><span class="n">4</span><h3>Scroll both accounts and note first impressions</h3><span class="s11-pt">1 of 2</span><span class="s11-ic"><svg viewBox="0 0 70 50" style="height:50px;width:auto" aria-hidden="true"><path d="M4 25 C16 8 54 8 66 25 C54 42 16 42 4 25 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="35" cy="25" r="10" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="38" cy="22" r="3" fill="#FFF"/></svg></span></div><p class="auto d1 pad">Spend about 10 minutes scrolling the global Make-A-Wish International account, then 10 on your country's account. Use the platform each seems most active on. Under <b>First impressions</b>, write three things you <b>noticed</b>.</p></section><section class="slide col s11-t" data-hand="3400"><div class="sh auto"><span class="n">4</span><h3>Scroll both accounts and note first impressions</h3><span class="s11-pt">2 of 2</span><span class="s11-ic"><svg viewBox="0 0 70 50" style="height:50px;width:auto" aria-hidden="true"><path d="M4 25 C16 8 54 8 66 25 C54 42 16 42 4 25 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="35" cy="25" r="10" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="38" cy="22" r="3" fill="#FFF"/></svg></span></div><p class="auto d1 pad">Write what you saw, not a verdict:</p><table class="s11-tb"><tr style="animation-delay:.9s"><th>A first impression (keep)</th><th>A verdict (save it for the audit)</th></tr><tr style="animation-delay:1.4s"><td>"Most of the country posts I saw were event photos."</td><td class="no"><span style="animation-delay:2.0s">"The country account is boring."</span></td></tr><tr style="animation-delay:2.0s"><td>"The global account's captions are in English, even on stories from other countries."</td><td class="no"><span style="animation-delay:2.6s">"The global account ignores other countries."</span></td></tr></table><div class="spacer"></div><div class="help auto d3"><button class="hbtn" type="button" aria-expanded="false" data-pop="ok4">✅ Am I on track?</button><button class="hbtn" type="button" aria-expanded="false" data-pop="st4">😵‍💫 Stuck?</button><div class="pop check" id="ok4"><span class="ic">✅</span><span><b>You're on track if:</b> each of your three impressions describes something you could point to on the screen.</span></div><div class="pop stuck" id="st4"><span class="ic">😵‍💫</span><span><b>Troubleshoot:</b> can't find the country's accounts? Start from its website, listed in Know About the Client, and look for the social icons, usually in the footer.</span></div></div></section><section class="slide col s11-t" data-hand="3400"><div class="sh auto"><span class="n">5</span><h3>Write your questions for the audit</h3><span class="s11-pt">1 of 2</span><span class="s11-ic"><svg viewBox="0 0 60 60" style="height:52px;width:auto" aria-hidden="true"><circle cx="30" cy="30" r="25" fill="#E8F3FA" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M22 23 C22 15 38 14 38 23 C38 30 30 30 30 37" fill="none" stroke="#000" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="30" cy="45" r="3" fill="#000"/></svg></span></div><p class="auto d1 pad">Under <b>Questions to check during the audit</b>, write 3–5 questions your audit should answer. Each one has to be something you can check <b>by looking</b> at the accounts.</p><table class="s11-tb"><tr style="animation-delay:1.2s"><th>Checkable by looking</th><th>Only the client could answer</th></tr><tr style="animation-delay:1.7s"><td>"Which of the six audiences do the country's last 15 posts speak to?"</td><td>"What's their budget for social media?"</td></tr><tr style="animation-delay:2.3s"><td>"Does the country account post in its own language?"</td><td>"Why did they stop posting on YouTube?"</td></tr></table></section><section class="slide col" data-hand="3000"><div class="sh auto"><span class="n">5</span><h3>Write your questions for the audit</h3><span class="s11-pt">2 of 2</span><span class="s11-ic"><svg viewBox="0 0 60 60" style="height:52px;width:auto" aria-hidden="true"><circle cx="30" cy="30" r="25" fill="#E8F3FA" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M22 23 C22 15 38 14 38 23 C38 30 30 30 30 37" fill="none" stroke="#000" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="30" cy="45" r="3" fill="#000"/></svg></span></div><p class="auto d1 pad">Then, at the end of the Snapshot, add one line: <b>How I used AI</b>. Write what AI did and what you checked, or "none."</p><p class="s11-nm auto d2"><span class="ty">How I used AI:</span></p><div class="spacer"></div><div class="help auto d3"><button class="hbtn" type="button" aria-expanded="false" data-pop="ok5">✅ Am I on track?</button><button class="hbtn" type="button" aria-expanded="false" data-pop="st5">😵‍💫 Stuck?</button><div class="pop check" id="ok5"><span class="ic">✅</span><span><b>You're on track if:</b> at least one question comes straight from one of your first impressions, so the audit can confirm or overturn it.</span></div><div class="pop stuck" id="st5"><span class="ic">😵‍💫</span><span><b>Troubleshoot:</b> if your questions start with "Why…," they usually need the client. Turn them into something you can count or see: "Why don't they post videos?" becomes "How many of the last 15 posts are videos?"</span></div></div></section>
+  <!-- forward arrow -->
+  <button class="fwd" id="fwd" type="button" aria-label="Next slide">
+    <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12 L19 12 M13 6 L19 12 L13 18" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+
+  <!-- pointing hand cue -->
+  <svg class="hand" id="hand" viewBox="0 0 58 64" aria-hidden="true"><path d="M22 6 c0-3.5 6-3.5 6 0 v22 l2-1 c0-3.5 6-3.5 6 0 v2 c0-3.5 6-3.5 6 0 v3 c0-3.5 6-3.5 6 0 v12 c0 10-6 16-15 16 h-5 c-6 0-9-3-12-8 l-8-13 c-2-3 2-6 5-3 l6 6 z" fill="#FFFFFF" stroke="#000" stroke-width="3" stroke-linejoin="round"/><line x1="28" y1="30" x2="28" y2="38" stroke="#000" stroke-width="2"/><line x1="36" y1="31" x2="36" y2="38" stroke="#000" stroke-width="2"/><line x1="44" y1="33" x2="44" y2="39" stroke="#000" stroke-width="2"/></svg>
+</div>
+
+<script>
+  document.querySelectorAll('.tabset').forEach(ts => {
+    const tabs = [...ts.querySelectorAll('.tab3')], panes = [...ts.querySelectorAll('.pane3')];
+    tabs.forEach((t, i) => t.addEventListener('click', () => { tabs.forEach((x, k) => x.setAttribute('aria-selected', k === i ? 'true' : 'false')); panes.forEach((p, k) => p.classList.toggle('on', k === i)); }));
+  });
+  document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', () => {
+    const t = document.getElementById(b.dataset.copy).textContent.trim().replace(/^"|"$/g, '');
+    const done = () => { b.setAttribute('aria-pressed', 'true'); b.textContent = '✓ Copied'; setTimeout(() => { b.setAttribute('aria-pressed', 'false'); b.textContent = '⧉ Copy prompt'; }, 1800); };
+    const fallback = () => { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove(); done(); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
+  }));
+
+  window.W = Object.assign(window.W || {}, { onSlide: () => closePops() });
+  function closePops() {
+    document.querySelectorAll('.hbtn[data-pop]').forEach(b => { b.setAttribute('aria-expanded', 'false'); document.getElementById(b.dataset.pop).classList.remove('show'); });
+  }
+  document.querySelectorAll('.hbtn[data-pop]').forEach(b => b.addEventListener('click', () => {
+    const open = b.getAttribute('aria-expanded') === 'true';
+    closePops();
+    if (!open) { b.setAttribute('aria-expanded', 'true'); document.getElementById(b.dataset.pop).classList.add('show'); }
+  }));
+
+  const TEMPLATE_URL = 'https://docs.google.com/document/d/12tQAjzSBDjsLF3LXObILKMp3dMlqvfdV7716ceKB6pE/copy';
+  document.querySelectorAll('.tpl-link').forEach(a => a.href = TEMPLATE_URL);
+
+  // Fill the whole embed: scale so the canvas is at least 800x600, then stretch it to the embed's shape
+  const canvas = document.getElementById('canvas');
+  function fit() {
+    const w = window.innerWidth, h = window.innerHeight;
+    const scale = Math.min(w / 800, h / 600);
+    canvas.style.width = (w / scale) + 'px';
+    canvas.style.height = (h / scale) + 'px';
+    canvas.style.transform = `scale(${scale})`;
+    placeHand();
+  }
+  const W = window.W || {};
+  const slides = [...document.querySelectorAll('.slide')];
+  document.getElementById('dots').innerHTML = slides.map(() => '<span class="dot"></span>').join('');
+  const dots = [...document.querySelectorAll('.dot')];
+  const fwd = document.getElementById('fwd'), back = document.getElementById('back'), hand = document.getElementById('hand');
+  let current = 0, handTimer;
+
+  const gateOf = s => s.dataset.gate ? s.querySelector(s.dataset.gate) : null;
+  const locked = s => !!s.dataset.gate && !s.classList.contains('opened');
+  // until a gate is tapped the hand points at it; otherwise it points at the forward arrow
+  function placeHand() {
+    const s = slides[current], g = locked(s) ? gateOf(s) : null;
+    hand.classList.toggle('on-gate', !!g);
+    if (g) {
+      const c = canvas.getBoundingClientRect(), r = g.getBoundingClientRect(), k = c.width / canvas.offsetWidth;
+      hand.style.left = ((r.left + r.width * 0.65 - c.left) / k) + 'px';
+      hand.style.top = ((r.top + r.height * 0.55 - c.top) / k) + 'px';
+    } else { hand.style.left = ''; hand.style.top = ''; }
+  }
+  function showFwd(delay) {
+    const s = slides[current];
+    fwd.classList.toggle('hidden', current === slides.length - 1 || locked(s));
+    hand.style.opacity = 0;
+    clearTimeout(handTimer);
+    if (current < slides.length - 1 || locked(s)) handTimer = setTimeout(() => { placeHand(); hand.style.opacity = 1; }, delay != null ? delay : +(s.dataset.hand || 2600));
+  }
+  function go(to) {
+    slides.forEach((s, i) => s.classList.toggle('active', i === to));
+    current = to;
+    dots.forEach((d, i) => d.className = 'dot' + (i < current ? ' done' : i === current ? ' now' : ''));
+    back.classList.toggle('hidden', current === 0);
+    // load a clip only on its slide, and unload it when leaving so it stops playing
+    document.querySelectorAll('iframe[data-src]').forEach(f => {
+      const on = f.closest('.slide') === slides[current];
+      if (on && !f.getAttribute('src')) f.src = f.dataset.src; else if (!on && f.getAttribute('src')) f.removeAttribute('src');
+    });
+    if (W.onSlide) W.onSlide(current, slides[current]);
+    showFwd();
+  }
+  slides.forEach(s => {
+    const g = gateOf(s); if (!g) return;
+    g.addEventListener('click', () => {
+      if (s.classList.contains('opened')) return;
+      s.classList.add('opened');
+      if (W.onOpen) W.onOpen(s);
+      showFwd(+(s.dataset.after || 1600));
+    });
+  });
+  fwd.addEventListener('click', () => { if (current < slides.length - 1) go(current + 1); });
+  back.addEventListener('click', () => { if (current > 0) go(current - 1); });
+  document.getElementById('restart').addEventListener('click', () => { slides.forEach(s => s.classList.remove('opened')); if (W.onRestart) W.onRestart(); go(0); });
+  window.addEventListener('resize', fit);
+  // preview helper: #N opens slide N; add "open" (e.g. #4open) to show a gated slide already opened
+  const start = parseInt(location.hash.slice(1), 10);
+  const target = start >= 1 && start <= slides.length ? start - 1 : 0;
+  if (location.hash.includes('open')) { slides[target].classList.add('opened'); if (W.onOpen) W.onOpen(slides[target]); }
+  go(target);
+  fit();
+</script>
+</body>
+</html>
