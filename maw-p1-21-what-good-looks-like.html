@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Write Section 1 of the Discovery Report: What Good Looks Like</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Text:ital@0;1&family=Inter:ital,wght@0,400;0,600;0,700;0,800;1,400;1,700&display=swap" rel="stylesheet">
+<style>
+  :root { --black: #000000; --white: #FFFFFF; --gray: #E4E4E4; --soft: #F4F4F4; --blue-50: #E8F3FA; --blue-200: #8DC8E8; --blue: #0057B8; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--white); }
+  body { font-family: 'Inter', sans-serif; color: var(--black); }
+  .serif { font-family: 'DM Serif Text', serif; font-weight: 400; }
+  /* Canvas is designed at 600px tall; its width stretches to fill the embed (set by the script) */
+  .canvas { position: absolute; top: 0; left: 0; width: 800px; height: 600px; transform-origin: top left; background: var(--white); overflow: hidden; }
+  .topbar { position: absolute; top: 0; left: 0; right: 0; height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; z-index: 6; }
+  .topleft, .topright { display: flex; align-items: center; gap: 12px; }
+  .dots { display: flex; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--white); border: 1.5px solid var(--black); transition: all .3s; }
+  .dot.done { background: var(--gray); }
+  .dot.now { background: var(--black); transform: scale(1.3); }
+  .restart { font-family: 'Inter', sans-serif; font-size: 16px; font-weight: 600; background: var(--white); border: 1.5px solid var(--black); color: var(--black); border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+  .restart:hover { background: var(--gray); }
+  .slide { position: absolute; inset: 0; padding: 70px 40px 30px; opacity: 0; pointer-events: none; transition: opacity .45s ease; overflow: hidden; }
+  .slide.active { opacity: 1; pointer-events: auto; }
+  .auto { opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .5s ease; }
+  .slide.active .auto { opacity: 1; transform: none; }
+  .d1 { transition-delay: .4s !important; } .d2 { transition-delay: .9s !important; } .d3 { transition-delay: 1.4s !important; } .d4 { transition-delay: 1.9s !important; } .d5 { transition-delay: 2.4s !important; }
+  a { color: var(--black); text-decoration: underline; text-decoration-color: var(--blue); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+  a:hover { color: var(--blue); }
+  p, li { font-size: 25px; line-height: 1.42; }
+  .pad { margin-right: 104px; }
+  .kick { font-size: 25px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--blue); }
+  .stmt { font-family: 'DM Serif Text', serif; font-size: 40px; line-height: 1.15; }
+  .stmt b, .hl { font-weight: 400; color: var(--blue); }
+  .fwd { position: absolute; right: 30px; bottom: 28px; width: 84px; height: 84px; border-radius: 50%; border: 3px solid var(--black); background: var(--blue); cursor: pointer; z-index: 7; display: flex; align-items: center; justify-content: center; animation: bob 1.4s ease-in-out infinite; box-shadow: 0 6px 0 var(--black); transition: opacity .3s; }
+  .fwd:hover { background: var(--black); }
+  @keyframes bob { 0%,100% { transform: translateX(0); } 50% { transform: translateX(9px); } }
+  .back { width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--black); background: var(--white); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: opacity .3s; }
+  .back:hover { background: var(--gray); }
+  .hidden { opacity: 0 !important; pointer-events: none !important; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
+  .hand { position: absolute; width: 62px; height: 68px; z-index: 8; pointer-events: none; animation: tap 1.4s ease-in-out infinite; transition: opacity .3s; opacity: 0; right: 22px; bottom: 6px; }
+  .hand.on-gate { right: auto; bottom: auto; }
+  @keyframes tap { 0%,100% { transform: translate(0,0) rotate(-12deg); } 50% { transform: translate(-6px,-10px) rotate(-12deg); } }
+  /* video slides: the clip takes most of the slide */
+  .vslide { display: flex; flex-direction: column; gap: 14px; padding-bottom: 26px; }
+  .vwrap { flex: 1; min-height: 0; display: flex; justify-content: center; padding-right: 104px; }
+  .video { height: 100%; max-width: 100%; aspect-ratio: 16 / 9; border: 4px solid var(--black); border-radius: 18px; overflow: hidden; background: var(--blue-50); box-shadow: 8px 8px 0 var(--blue); }
+  .video iframe { width: 100%; height: 100%; border: 0; display: block; }
+  /* a big statement that slams in */
+  .slam { opacity: 0; transform: scale(1.14); transition: opacity .45s ease, transform .6s cubic-bezier(.3,1.4,.5,1); }
+  .slide.active .slam { opacity: 1; transform: none; }
+  /* a heading that moved inside a widget, shown as a dropped title card */
+  .title-card { align-self: flex-start; font-family: 'DM Serif Text', serif; font-size: 36px; line-height: 1.1; padding: 12px 22px; border: 3px solid var(--black); border-radius: 14px; background: var(--blue-50); box-shadow: 7px 7px 0 var(--blue); opacity: 0; transform: translateY(-70px) rotate(-3deg); transition: opacity .3s ease .15s, transform .6s cubic-bezier(.3,1.5,.5,1) .15s; }
+  .slide.active .title-card { opacity: 1; transform: rotate(-1deg); }
+  @keyframes popin { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: scale(1); } }
+  @keyframes shake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-6px,3px); } 50% { transform: translate(5px,-3px); } 75% { transform: translate(-3px,2px); } }
+
+  .page { position: absolute; inset: 0; padding: 66px 40px 24px; opacity: 0; pointer-events: none; transition: opacity .4s ease; overflow: hidden; display: flex; flex-direction: column; gap: 12px; }
+  .page.active { opacity: 1; pointer-events: auto; }
+  .page.active .auto { opacity: 1; transform: none; }
+  .menu-btn { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px 0 12px; border-radius: 999px; border: 2px solid var(--black); background: var(--white); cursor: pointer; font: inherit; font-size: 16px; font-weight: 700; transition: opacity .3s; }
+  .menu-btn:hover { background: var(--gray); }
+  .jump { display: inline-flex; align-items: center; padding: 8px 14px; border-radius: 999px; border: 2.5px solid var(--black); background: var(--white); cursor: pointer; font: inherit; font-size: 16px; font-weight: 800; box-shadow: 0 3px 0 var(--black); white-space: nowrap; transition: opacity .3s; }
+  .jump:hover { background: var(--black); color: var(--white); }
+  .p-menu { justify-content: center; gap: 20px; padding-bottom: 30px; }
+  .p-menu h2 { font-size: 52px; line-height: 1; }
+  .picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .pick { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; text-align: left; padding: 18px; border-radius: 22px; border: 3px solid var(--black); background: var(--white); cursor: pointer; font: inherit; color: inherit; min-height: 190px; box-shadow: 7px 7px 0 var(--gray); transition: transform .15s, box-shadow .15s; }
+  .pick:hover { transform: translate(-2px,-2px); box-shadow: 9px 9px 0 var(--black); }
+  .pick.good { background: var(--blue-50); box-shadow: 7px 7px 0 var(--blue); }
+  .pick .ico { width: 58px; height: 58px; border-radius: 16px; border: 2.5px solid var(--black); background: var(--white); display: flex; align-items: center; justify-content: center; font-size: 30px; }
+  .pick .name { font-family: 'DM Serif Text', serif; font-size: 30px; line-height: 1.05; }
+  .pick .seen { position: absolute; top: -14px; right: -14px; width: 42px; height: 42px; border-radius: 50%; background: var(--blue); color: var(--white); border: 3px solid var(--black); display: flex; align-items: center; justify-content: center; font-size: 25px; font-weight: 800; transform: scale(0); transition: transform .3s cubic-bezier(.3,1.6,.5,1); }
+  .pick.visited .seen { transform: scale(1); }
+  .pick .hand { right: 8px; bottom: -14px; }
+  .page.active .pick.next .hand { opacity: 1; transition: opacity .4s ease 1.2s; }
+  .note { font-size: 25px; line-height: 1.4; padding: 10px 14px; border-radius: 12px; background: var(--blue-50); border: 2px solid var(--blue-200); }
+  .phead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .phead h2 { font-size: 32px; line-height: 1.05; margin-right: 4px; }
+  .score { display: inline-flex; padding: 3px 11px; border-radius: 999px; border: 2.5px solid var(--black); font-size: 25px; font-weight: 800; background: var(--white); }
+  .good .score { background: var(--blue-50); }
+  .stabs { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .stab { font: inherit; font-size: 16px; font-weight: 700; padding: 6px 13px; border-radius: 999px; border: 2px solid var(--black); background: var(--white); cursor: pointer; }
+  .stab[aria-selected="true"] { background: var(--black); color: var(--white); }
+  .stab.seen:not([aria-selected="true"]) { background: var(--blue-50); }
+  .stabs .sub { font-size: 25px; font-weight: 800; color: var(--blue); margin-left: 4px; }
+  .parts { position: relative; flex: 1; min-height: 0; }
+  .part { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px; opacity: 0; pointer-events: none; transition: opacity .3s ease; }
+  .part.on { opacity: 1; pointer-events: auto; }
+  .part .lbl { font-size: 25px; font-weight: 800; color: var(--blue); }
+  .crit-q { border: 3px solid var(--black); border-radius: 16px; padding: 10px 16px; box-shadow: 6px 6px 0 var(--blue-200); }
+  .crit-q .k { font-size: 25px; font-weight: 800; color: var(--blue); }
+  .crit-q p { font-family: 'DM Serif Text', serif; font-size: 28px; line-height: 1.2; margin-top: 2px; }
+  .levels { display: flex; flex-direction: column; gap: 8px; margin-right: 104px; }
+  .lvl { display: grid; grid-template-columns: 170px 1fr; border: 2.5px solid var(--black); border-radius: 14px; overflow: hidden; }
+  .lvl .lh { padding: 8px 12px; font-size: 25px; font-weight: 800; line-height: 1.15; border-right: 2px solid var(--black); display: flex; align-items: center; }
+  .lvl.l1 .lh { background: var(--blue-50); } .lvl.l2 .lh { background: var(--blue); color: var(--white); }
+  .lvl .lb { padding: 8px 14px; font-size: 25px; line-height: 1.3; }
+  .ans { border: 3px solid var(--black); border-radius: 16px; overflow: hidden; background: var(--white); margin-right: 104px; }
+  .ans .qn { display: block; padding: 8px 14px; background: var(--blue-50); border-bottom: 2px solid var(--black); font-size: 25px; font-weight: 700; line-height: 1.25; }
+  .ans .a { display: block; padding: 10px 14px; font-size: 25px; line-height: 1.36; }
+  .bad .ans .a { font-style: italic; }
+  .ann { border-radius: 14px; padding: 10px 14px; font-size: 25px; line-height: 1.36; border: 2.5px solid var(--black); background: var(--white); margin-right: 104px; }
+  .ann b.crit { display: inline-block; padding: 0 10px; border-radius: 999px; margin-right: 6px; border: 2px solid var(--black); background: var(--blue); color: var(--white); }
+  .bad .ann b.crit { background: var(--gray); color: var(--black); }
+  .oneline { font-size: 25px; line-height: 1.4; padding: 10px 14px; border-left: 6px solid var(--blue); background: var(--blue-50); margin-right: 104px; }
+
+  .page { font-size: 25px; }
+  .part { gap: 6px; } .crit-q p { font-size: 26px; }
+  .lvl { grid-template-columns: 112px 1fr; } .levels { gap: 3px; } .lvl .lh { padding: 2px 8px; line-height: 1.12; } .lvl .lb { padding: 2px 10px; line-height: 1.16; } .crit-q { padding: 4px 14px; } .crit-q p { line-height: 1.2; }
+  .rw { border: 3px solid var(--black); border-radius: 14px; padding: 5px 14px; margin-right: 104px; display: flex; flex-direction: column; gap: 2px; background: var(--white); }
+  .rw b { font-size: 25px; font-weight: 800; color: var(--blue); line-height: 1.18; } .rw span { font-size: 25px; line-height: 1.2; }
+
+  .page a { color: var(--blue); font-weight: 700; }
+  .picks { grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .pick { min-height: 172px; padding: 16px; }
+  .pick .name { font-size: 28px; }
+  .p-menu { gap: 18px; }
+  .note { line-height: 1.32; }
+  .phead .score { font-size: 25px; }
+  .ph { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-right: 104px; }
+  .ill { font-size: 25px; font-weight: 700; padding: 1px 12px; border-radius: 999px; border: 2.5px solid var(--black); background: var(--blue-50); }
+  .nt { font-size: 25px; font-style: italic; }
+  .pc { border: 3px solid var(--black); border-radius: 16px; padding: 8px 16px; margin-right: 104px; display: flex; flex-direction: column; gap: 4px; box-shadow: 6px 6px 0 var(--blue-200); background: var(--white); }
+  .pc p { font-size: 25px; line-height: 1.24; }
+  .pc .pat { font-family: 'DM Serif Text', serif; font-size: 28px; line-height: 1.15; }
+  .pc .k, .rw .k { font-weight: 800; color: var(--blue); }
+  .pc-h { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  .pc-h .ch { font-size: 25px; font-weight: 700; }
+  .pc-h .who { font-size: 25px; font-weight: 800; padding: 0 12px; border: 2.5px solid var(--black); border-radius: 999px; background: var(--blue-50); }
+  .pc-h .who.ai { background: var(--blue); color: var(--white); }
+  .pc-h .vd { font-size: 25px; font-weight: 800; padding: 0 10px; border: 2.5px solid var(--black); border-radius: 8px; }
+  .pp { font-size: 25px; line-height: 1.3; margin-right: 104px; }
+  .why { font-size: 25px; line-height: 1.3; margin-right: 104px; }
+  .rw b { color: var(--black); }
+  .bad .rw b { font-style: italic; font-weight: 700; }
+  .tb { border-collapse: collapse; margin-right: 104px; }
+  .tb th, .tb td { border: 2.5px solid var(--black); padding: 4px 10px; font-size: 25px; line-height: 1.2; text-align: left; }
+  .tb th { background: var(--blue-50); }
+  .ck { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-right: 104px; }
+  .ck li { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; font-size: 25px; line-height: 1.3; }
+  .ck .bx { width: 34px; height: 34px; border: 3px solid var(--black); border-radius: 8px; background: var(--white); margin-top: 2px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important; transition-delay: 0s !important; }
+  }
+</style></head>
+<body><div class="canvas" id="canvas"><div class="topbar">
+<button class="menu-btn hidden" id="toMenu" type="button" aria-label="Back to the menu"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Menu</button>
+<div class="topright"><button class="jump hidden" id="jump" type="button"></button><button class="restart" id="restart" type="button">↺ Start over</button></div></div>
+
+  <section class="page p-menu active" id="menu" aria-live="polite">
+    <h2 class="serif auto">What Good Looks Like</h2>
+    <div class="picks auto d1"><button class="pick " type="button" data-go="rubric"><span class="seen" aria-hidden="true">✓</span><svg class="hand" viewBox="0 0 58 64" aria-hidden="true"><path d="M22 6 c0-3.5 6-3.5 6 0 v22 l2-1 c0-3.5 6-3.5 6 0 v2 c0-3.5 6-3.5 6 0 v3 c0-3.5 6-3.5 6 0 v12 c0 10-6 16-15 16 h-5 c-6 0-9-3-12-8 l-8-13 c-2-3 2-6 5-3 l6 6 z" fill="#FFFFFF" stroke="#000" stroke-width="3" stroke-linejoin="round"/><line x1="28" y1="30" x2="28" y2="38" stroke="#000" stroke-width="2"/><line x1="36" y1="31" x2="36" y2="38" stroke="#000" stroke-width="2"/><line x1="44" y1="33" x2="44" y2="39" stroke="#000" stroke-width="2"/></svg><span class="ico" aria-hidden="true">📏</span><span class="name">The rubric</span></button><button class="pick good" type="button" data-go="good"><span class="seen" aria-hidden="true">✓</span><svg class="hand" viewBox="0 0 58 64" aria-hidden="true"><path d="M22 6 c0-3.5 6-3.5 6 0 v22 l2-1 c0-3.5 6-3.5 6 0 v2 c0-3.5 6-3.5 6 0 v3 c0-3.5 6-3.5 6 0 v12 c0 10-6 16-15 16 h-5 c-6 0-9-3-12-8 l-8-13 c-2-3 2-6 5-3 l6 6 z" fill="#FFFFFF" stroke="#000" stroke-width="3" stroke-linejoin="round"/><line x1="28" y1="30" x2="28" y2="38" stroke="#000" stroke-width="2"/><line x1="36" y1="31" x2="36" y2="38" stroke="#000" stroke-width="2"/><line x1="44" y1="33" x2="44" y2="39" stroke="#000" stroke-width="2"/></svg><span class="ico" aria-hidden="true">✅</span><span class="name">Strong example</span></button><button class="pick " type="button" data-go="bad"><span class="seen" aria-hidden="true">✓</span><svg class="hand" viewBox="0 0 58 64" aria-hidden="true"><path d="M22 6 c0-3.5 6-3.5 6 0 v22 l2-1 c0-3.5 6-3.5 6 0 v2 c0-3.5 6-3.5 6 0 v3 c0-3.5 6-3.5 6 0 v12 c0 10-6 16-15 16 h-5 c-6 0-9-3-12-8 l-8-13 c-2-3 2-6 5-3 l6 6 z" fill="#FFFFFF" stroke="#000" stroke-width="3" stroke-linejoin="round"/><line x1="28" y1="30" x2="28" y2="38" stroke="#000" stroke-width="2"/><line x1="36" y1="31" x2="36" y2="38" stroke="#000" stroke-width="2"/><line x1="44" y1="33" x2="44" y2="39" stroke="#000" stroke-width="2"/></svg><span class="ico" aria-hidden="true">❌</span><span class="name">Not-yet example</span></button><button class="pick " type="button" data-go="out"><span class="seen" aria-hidden="true">✓</span><svg class="hand" viewBox="0 0 58 64" aria-hidden="true"><path d="M22 6 c0-3.5 6-3.5 6 0 v22 l2-1 c0-3.5 6-3.5 6 0 v2 c0-3.5 6-3.5 6 0 v3 c0-3.5 6-3.5 6 0 v12 c0 10-6 16-15 16 h-5 c-6 0-9-3-12-8 l-8-13 c-2-3 2-6 5-3 l6 6 z" fill="#FFFFFF" stroke="#000" stroke-width="3" stroke-linejoin="round"/><line x1="28" y1="30" x2="28" y2="38" stroke="#000" stroke-width="2"/><line x1="36" y1="31" x2="36" y2="38" stroke="#000" stroke-width="2"/><line x1="44" y1="33" x2="44" y2="39" stroke="#000" stroke-width="2"/></svg><span class="ico" aria-hidden="true">📤</span><span class="name">Output to Submit</span></button></div>
+    <p class="note auto d2"><b>Scoring:</b> each criterion is scored 0, 1 or 2 (maximum 6).<br>📌 The examples audit <a href="https://www.habitat.org/" target="_blank" rel="noopener">Habitat for Humanity International</a> and <a href="https://habitatbrasil.org.br/" target="_blank" rel="noopener">Habitat for Humanity Brazil</a>. The follower counts, posts and findings are made up for illustration. They are not Habitat's real numbers.</p>
+  </section>
+  <section class="page" id="rubric"><div class="phead"><h2 class="serif">📏 The rubric</h2></div><div class="stabs" role="tablist"></div><div class="parts"><div class="part" data-tab="The full picture"><div class="crit-q"><span class="k">The full picture (Parts A · B · C) · The test question</span><p>Could someone else find every active channel and every logged post from your audit alone?</p></div><div class="levels"><div class="lvl l0"><span class="lh">0 · Not yet</span><span class="lb">Channels missing (often YouTube, the websites or an inactive account); posts logged without links or numbers</span></div><div class="lvl l1"><span class="lh">1 · Getting there</span><span class="lb">Every channel listed, but the profile check skips some, or the post log is short (under 10 posts), mixes counting rules or has gaps</span></div></div></div><div class="part" data-tab="The full picture"><div class="crit-q"><span class="k">The full picture (Parts A · B · C) · The test question</span><p>Could someone else find every active channel and every logged post from your audit alone?</p></div><div class="levels"><div class="lvl l2"><span class="lh">2 · Strong</span><span class="lb">Every channel on both accounts, with an audit date; a profile check of every active channel with notes for each ~ or ✗; 10–15 linked posts on each of 4 channels, with what was counted stated</span></div></div></div><div class="part" data-tab="Patterns"><div class="crit-q"><span class="k">Patterns that survive the check (Part D) · The test question</span><p>Did you find patterns yourself before asking AI, and can you point to the posts that prove every pattern you kept?</p></div><div class="levels"><div class="lvl l0"><span class="lh">0 · Not yet</span><span class="lb">No patterns of your own (every row is AI's); patterns copied in without checking, or no evidence; rates compared across platforms</span></div><div class="lvl l1"><span class="lh">1 · Getting there</span><span class="lb">Some patterns of your own, but fewer than 2 per log or vague ("most posts"); or AI's patterns checked loosely: nothing marked ❌, or a confirmed pattern hides a second explanation</span></div></div></div><div class="part" data-tab="Patterns"><div class="crit-q"><span class="k">Patterns that survive the check (Part D) · The test question</span><p>Did you find patterns yourself before asking AI, and can you point to the posts that prove every pattern you kept?</p></div><div class="levels"><div class="lvl l2"><span class="lh">2 · Strong</span><span class="lb">At least 2 of your own patterns per log, found before AI; every pattern, yours and AI's, marked ✅ or ❌ with post numbers and figures; at least one dropped; kept patterns in your own words with their limits; what AI found that you missed; one difference between the two accounts</span></div></div></div><div class="part" data-tab="Findings"><div class="crit-q"><span class="k">Findings that point somewhere (Part E) · The test question</span><p>Does each strength, gap and opportunity cite evidence, and does each opportunity follow from a gap or strength you found?</p></div><div class="levels"><div class="lvl l0"><span class="lh">0 · Not yet</span><span class="lb">Fewer than 3 of each, or generic lines with no evidence ("post more," "nice photos")</span></div><div class="lvl l1"><span class="lh">1 · Getting there</span><span class="lb">3 of each with evidence, but some opportunities are wishes that don't build on a finding, or a gap restates a weakness without saying why it matters</span></div></div></div><div class="part" data-tab="Findings"><div class="crit-q"><span class="k">Findings that point somewhere (Part E) · The test question</span><p>Does each strength, gap and opportunity cite evidence, and does each opportunity follow from a gap or strength you found?</p></div><div class="levels"><div class="lvl l2"><span class="lh">2 · Strong</span><span class="lb">3 of each, every line citing a Part A–D row or number; every opportunity names the strength or gap it builds on and says what to do first</span></div></div></div><div class="part" data-tab="Why 3 criteria"><span class="lbl">Why 3 criteria</span><p class="why">They follow the three things a discovery audit has to get right before anyone builds a strategy on it:</p><div class="rw"><b>the evidence</b><span>did you look at everything?</span></div><div class="rw"><b>the analysis</b><span>did your patterns survive a check?</span></div><div class="rw"><b>the judgment</b><span>do the findings point to a next move?</span></div><p class="why">An audit can do any one of these well and still fail the others.</p></div></div></section>
+  <section class="page good" id="good"><div class="phead"><h2 class="serif">✅ Strong example</h2><span class="score">Full picture 2 · Patterns 2 · Findings 2</span></div><div class="stabs" role="tablist"></div><div class="parts"><div class="part" data-tab="Part D"><div class="ph"><span class="ill">📌 Illustrative data</span><span class="lbl">Part D · Pattern Check</span><span class="nt">(Excerpt.)</span></div><div class="pc"><div class="pc-h"><span class="ch">Brazil · Instagram</span><span class="who">Me</span><span class="vd">✅</span></div><p class="pat">"Story posts get far more comments than anything else."</p><p><span class="k">Evidence:</span> #1, 5, 9, 12 got 20–40 comments; no other post got more than 10.</p><p><span class="k">What I'll keep:</span> Stories are what get people talking on Brazil's Instagram.</p></div></div><div class="part" data-tab="Part D"><div class="ph"><span class="ill">📌 Illustrative data</span><span class="lbl">Part D · Pattern Check</span></div><div class="pc"><div class="pc-h"><span class="ch">Brazil · Instagram</span><span class="who ai">AI</span><span class="vd">✅ with a limit</span></div><p class="pat">"Reels perform best."</p><p><span class="k">Evidence:</span> Reels #1, 5, 9, 12: median 1.85%, against 0.54% for photos. But all 4 Reels are also the story posts, so I can't tell whether it's the format or the story.</p><p><span class="k">What I'll keep:</span> Story Reels are Brazil's strongest posts, at more than 3× the photos. The format and the story always came together, so a story told in a photo is untested.</p></div></div><div class="part" data-tab="Part D"><div class="ph"><span class="ill">📌 Illustrative data</span><span class="lbl">Part D · Pattern Check</span></div><div class="pc"><div class="pc-h"><span class="ch">Brazil · Instagram</span><span class="who ai">AI</span><span class="vd">❌</span></div><p class="pat">"Donation appeals get the most comments."</p><p><span class="k">Evidence:</span> #4 and #10 got 5 and 3 comments, among the fewest in the log; the story Reels got 20–40.</p><p><span class="k">What I'll keep:</span> Dropped. Appeals get the <i>least</i> response here (0.26% both times).</p></div></div><div class="part" data-tab="Part D"><div class="ph"><span class="ill">📌 Illustrative data</span><span class="lbl">Part D · Pattern Check</span></div><p class="pp"><b>What AI found that I missed:</b> the format split. I'd only grouped Brazil's posts by topic; AI grouped them by format, and checking its pattern is how I found that every Reel was also a story.</p><p class="pp"><b>One thing one account does that the other doesn't:</b> global Instagram leads with stories (7 of 12 logged posts, median 1.43%). Brazil, where stories also work best, posts them in only 4 of 12, and its Facebook repeats its Instagram post for post.</p></div><div class="part" data-tab="Part E"><div class="ph"><span class="ill">📌 Illustrative data</span><span class="lbl">Part E · Summary</span><span class="nt">(Excerpt.)</span></div><div class="rw"><b>Strength 1. Brazil's story Reels are its best content by far</b><span>Part D row 1: median 1.85% vs 0.54% for photos</span></div><div class="rw"><b>Gap 1. Brazil's donation appeals barely get a response, so the ask reaches few people</b><span>#4, #10: 0.26%, 5 and 3 comments; Facebook appeal links 0.113% and 0.090%</span></div></div><div class="part" data-tab="Part E"><div class="ph"><span class="ill">📌 Illustrative data</span><span class="lbl">Part E · Summary</span><span class="nt">(Excerpt.)</span></div><div class="rw"><b>Opportunity 1. First: put one family story at the center of each Brazil appeal, and name what the gift builds</b><span>Builds on: Strength 1 + Gap 1 + Part D row 4 (naming a result doubled global response)</span></div></div><div class="part" data-tab="How it scores"><span class="lbl">How it scores</span><div class="ann"><b class="crit">The full picture: 2.</b> Every channel on both accounts, the inactive ones included, and both websites; the profile notes explain each ~ and ✗; the logs say what was counted and why.</div><div class="ann"><b class="crit">Findings that point somewhere: 2.</b> Every line cites a row or a number; every opportunity names what it builds on, and the first one says what to do first.</div></div><div class="part" data-tab="How it scores"><span class="lbl">How it scores</span><div class="ann"><b class="crit">Patterns that survive the check: 2.</b> The extern's own patterns came first, and both held up. Two of AI's three were dropped on the evidence, and the one it got right is kept <i>with its limit</i>: the Reels were all stories, so the format can't take the credit alone. The extern names what AI added. The global Facebook rates are only compared with each other, never with Instagram.</div></div></div></section>
+  <section class="page bad" id="bad"><div class="phead"><h2 class="serif">❌ Not-yet example</h2><span class="score">Full picture 1 · Patterns 0 · Findings 0</span></div><div class="stabs" role="tablist"></div><div class="parts"><div class="part" data-tab="Part A"><div class="ph"><span class="ill">📌 Illustrative data</span><span class="lbl">Part A · Channel Inventory</span></div><table class="tb"><tr><th>Account</th><th>Channel</th><th>Followers</th><th>Posts, last 30 days</th><th>Active?</th></tr><tr><td>Global</td><td>Instagram</td><td>412,000</td><td>14</td><td>✓</td></tr><tr><td>Global</td><td>Facebook</td><td>1,350,000</td><td>18</td><td>✓</td></tr><tr><td>Brazil</td><td>Instagram</td><td>38,500</td><td>12</td><td>✓</td></tr><tr><td>Brazil</td><td>Facebook</td><td>61,200</td><td>12</td><td>✓</td></tr></table><p class="pp"><i>(Part C logs all 12 posts on each of these four channels, with links.)</i></p></div><div class="part" data-tab="Part D"><div class="ph"><span class="ill">📌 Illustrative data</span><span class="lbl">Part D · Pattern Check</span></div><div class="rw"><b>Brazil · Instagram · "Reels perform best." · AI · ✅</b><span><span class="k">Evidence:</span> AI said so · <span class="k">What I'll keep:</span> Post more Reels</span></div><div class="rw"><b>Brazil · Instagram · "Donation appeals get the most comments." · AI · ✅</b><span><span class="k">Evidence:</span> · <span class="k">What I'll keep:</span> Appeals work</span></div></div><div class="part" data-tab="Part D"><div class="ph"><span class="ill">📌 Illustrative data</span><span class="lbl">Part D · Pattern Check</span></div><div class="rw"><b>Global · Facebook · "Global Facebook is dead." · AI · ✅</b><span><span class="k">Evidence:</span> 0.03% vs 1.05% on Instagram · <span class="k">What I'll keep:</span> Stop posting on Facebook</span></div><p class="pp"><b>What AI found that I missed:</b> —</p></div><div class="part" data-tab="Part E"><div class="ph"><span class="ill">📌 Illustrative data</span><span class="lbl">Part E · Summary</span></div><div class="rw"><b>Strengths:</b><span>nice photos; lots of followers; good mission.</span></div><div class="rw"><b>Gaps:</b><span>not enough posts; low engagement.</span></div><div class="rw"><b>Opportunities:</b><span>go viral on TikTok; post more Reels; make the posts more exciting.</span></div></div><div class="part" data-tab="How it scores"><span class="lbl">How it scores</span><div class="ann"><b class="crit">The full picture: 1.</b> The four logged channels are complete, with links, but LinkedIn, X, both YouTube channels, TikTok and both websites are missing, and there's no profile check.</div><div class="ann"><b class="crit">Findings that point somewhere: 0.</b> No line cites evidence; "go viral on TikTok" ignores that the TikTok account has stalled, and none of the opportunities builds on a finding.</div></div><div class="part" data-tab="How it scores"><span class="lbl">How it scores</span><div class="ann"><b class="crit">Patterns that survive the check: 0.</b> There are no patterns of the extern's own: every row is AI's. And nothing was checked: "donation appeals get the most comments" is the opposite of the log (5 and 3 comments). "Facebook is dead" compares two platforms that count engagement differently. The Reels pattern misses that every Reel was also a story.</div></div><div class="part" data-tab="How it scores"><span class="lbl">The difference in one line</span><p class="oneline">The strong audit finds its own patterns first, uses AI as a second reader, and keeps only what survives the check, with its limits. The not-yet one starts and ends with AI's word, compares platforms that can't be compared, and ends on wishes.</p></div></div></section>
+  <section class="page" id="out"><div class="phead"><h2 class="serif">📤 Output to Submit</h2></div><div class="stabs" role="tablist"></div><div class="parts"><div class="part" data-tab="Output to Submit"><p class="pp">Your <b>Discovery Report</b> link, with <b>Section 1</b> complete:</p><ul class="ck"><li><span class="bx"></span><span>Part A: every channel on both accounts, including YouTube and the websites, with your audit date</span></li><li><span class="bx"></span><span>Part B: every active channel checked, with a note for every ~ or ✗</span></li><li><span class="bx"></span><span>Part C: 4 post logs, 10–15 posts each, every row with a link and an engagement rate</span></li></ul></div><div class="part" data-tab="Output to Submit"><ul class="ck"><li><span class="bx"></span><span>Part D: at least 2 patterns of your own per log, found before AI; every pattern checked, at least one ❌, evidence for each; what AI found that you missed; one difference between the accounts</span></li><li><span class="bx"></span><span>Part E: 3 strengths, 3 gaps, 3 opportunities, each with its evidence</span></li><li><span class="bx"></span><span>Your "How I used AI" line for Section 1</span></li></ul></div></div></section>
+
+<button class="fwd hidden" id="fwd" type="button" aria-label="Next part"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12 L19 12 M13 6 L19 12 L13 18" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div><script>
+  const canvas = document.getElementById('canvas');
+  function fit() {
+    const w = window.innerWidth, h = window.innerHeight;
+    const scale = Math.min(w / 800, h / 600);
+    canvas.style.width = (w / scale) + 'px';
+    canvas.style.height = (h / scale) + 'px';
+    canvas.style.transform = `scale(${scale})`;
+  }
+  fit();
+  const pages = [...document.querySelectorAll('.page')];
+  const picks = [...document.querySelectorAll('.pick')];
+  const toMenu = document.getElementById('toMenu'), jump = document.getElementById('jump'), fwd = document.getElementById('fwd');
+  const visited = new Set();
+  const JUMPS = { rubric: ['good', 'See the strong example →'], good: ['bad', 'See the not-yet example →'], bad: ['good', '← See the strong example'] };
+  // each page is a series of parts; parts that share a label share one tab and are stepped with the arrow
+  const series = {};
+  ['rubric', 'good', 'bad', 'out'].forEach(id => {
+    const page = document.getElementById(id);
+    const parts = [...page.querySelectorAll('.part')];
+    const tabs = page.querySelector('.stabs');
+    const labels = [...new Set(parts.map(p => p.dataset.tab))];
+    tabs.innerHTML = labels.map(l => `<button class="stab" type="button" role="tab" data-l="${l}">${l}</button>`).join('') + '<span class="sub" aria-live="polite"></span>';
+    const btns = [...tabs.querySelectorAll('.stab')];
+    series[id] = { parts, btns, sub: tabs.querySelector('.sub'), i: 0 };
+    btns.forEach(b => b.addEventListener('click', () => showPart(id, parts.findIndex(p => p.dataset.tab === b.dataset.l))));
+  });
+  function showPart(id, i) {
+    const s = series[id];
+    s.i = i;
+    s.parts.forEach((p, k) => p.classList.toggle('on', k === i));
+    const label = s.parts[i].dataset.tab, group = s.parts.filter(p => p.dataset.tab === label);
+    s.btns.forEach(b => { const on = b.dataset.l === label; b.setAttribute('aria-selected', on ? 'true' : 'false'); if (on) b.classList.add('seen'); });
+    s.sub.textContent = group.length > 1 ? `${group.indexOf(s.parts[i]) + 1} of ${group.length}` : '';
+    fwd.classList.toggle('hidden', i === s.parts.length - 1);
+  }
+  function markNext() {
+    const next = picks.find(p => !visited.has(p.dataset.go));
+    picks.forEach(p => p.classList.toggle('next', p === next));
+  }
+  let currentId = 'menu';
+  function show(id) {
+    currentId = id;
+    pages.forEach(p => p.classList.toggle('active', p.id === id));
+    toMenu.classList.toggle('hidden', id === 'menu');
+    jump.classList.toggle('hidden', !JUMPS[id]);
+    if (JUMPS[id]) { jump.dataset.go = JUMPS[id][0]; jump.textContent = JUMPS[id][1]; }
+    if (series[id]) showPart(id, 0); else fwd.classList.add('hidden');
+    if (id !== 'menu') { visited.add(id); picks.forEach(p => p.classList.toggle('visited', visited.has(p.dataset.go))); }
+    markNext();
+  }
+  picks.forEach(b => b.addEventListener('click', () => show(b.dataset.go)));
+  jump.addEventListener('click', () => show(jump.dataset.go));
+  toMenu.addEventListener('click', () => show('menu'));
+  fwd.addEventListener('click', () => { const s = series[currentId]; if (s && s.i < s.parts.length - 1) showPart(currentId, s.i + 1); });
+  document.getElementById('restart').addEventListener('click', () => {
+    visited.clear(); picks.forEach(p => p.classList.remove('visited'));
+    Object.values(series).forEach(s => s.btns.forEach(b => b.classList.remove('seen')));
+    show('menu');
+  });
+  window.addEventListener('resize', fit);
+  // preview helper: #rubric, #good, #bad; add -N to open part N (e.g. #good-3)
+  const m = location.hash.slice(1).match(/^(rubric|good|bad|out)(?:-(\d))?$/);
+  show(m ? m[1] : 'menu');
+  if (m && m[2] && series[m[1]]) showPart(m[1], parseInt(m[2], 10) - 1);
+</script></body></html>
