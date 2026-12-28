@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Wish, Defined</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Text:ital@0;1&family=Inter:ital,wght@0,400;0,600;0,700;0,800;1,400;1,700&display=swap" rel="stylesheet">
+<style>
+  :root { --black: #000000; --white: #FFFFFF; --gray: #E4E4E4; --soft: #F4F4F4; --blue-50: #E8F3FA; --blue-200: #8DC8E8; --blue: #0057B8; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--white); }
+  body { font-family: 'Inter', sans-serif; color: var(--black); }
+  .serif { font-family: 'DM Serif Text', serif; font-weight: 400; }
+  /* Canvas is designed at 600px tall; its width stretches to fill the embed (set by the script) */
+  .canvas { position: absolute; top: 0; left: 0; width: 800px; height: 600px; transform-origin: top left; background: var(--white); overflow: hidden; }
+  .topbar { position: absolute; top: 0; left: 0; right: 0; height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; z-index: 6; }
+  .topleft, .topright { display: flex; align-items: center; gap: 12px; }
+  .dots { display: flex; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--white); border: 1.5px solid var(--black); transition: all .3s; }
+  .dot.done { background: var(--gray); }
+  .dot.now { background: var(--black); transform: scale(1.3); }
+  .restart { font-family: 'Inter', sans-serif; font-size: 16px; font-weight: 600; background: var(--white); border: 1.5px solid var(--black); color: var(--black); border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+  .restart:hover { background: var(--gray); }
+  .slide { position: absolute; inset: 0; padding: 70px 40px 30px; opacity: 0; pointer-events: none; transition: opacity .45s ease; overflow: hidden; }
+  .slide.active { opacity: 1; pointer-events: auto; }
+  .auto { opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .5s ease; }
+  .slide.active .auto { opacity: 1; transform: none; }
+  .d1 { transition-delay: .4s !important; } .d2 { transition-delay: .9s !important; } .d3 { transition-delay: 1.4s !important; } .d4 { transition-delay: 1.9s !important; } .d5 { transition-delay: 2.4s !important; }
+  a { color: var(--black); text-decoration: underline; text-decoration-color: var(--blue); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+  a:hover { color: var(--blue); }
+  p, li { font-size: 25px; line-height: 1.42; }
+  .pad { margin-right: 104px; }
+  .kick { font-size: 25px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--blue); }
+  .stmt { font-family: 'DM Serif Text', serif; font-size: 40px; line-height: 1.15; }
+  .stmt b, .hl { font-weight: 400; color: var(--blue); }
+  .fwd { position: absolute; right: 30px; bottom: 28px; width: 84px; height: 84px; border-radius: 50%; border: 3px solid var(--black); background: var(--blue); cursor: pointer; z-index: 7; display: flex; align-items: center; justify-content: center; animation: bob 1.4s ease-in-out infinite; box-shadow: 0 6px 0 var(--black); transition: opacity .3s; }
+  .fwd:hover { background: var(--black); }
+  @keyframes bob { 0%,100% { transform: translateX(0); } 50% { transform: translateX(9px); } }
+  .back { width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--black); background: var(--white); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: opacity .3s; }
+  .back:hover { background: var(--gray); }
+  .hidden { opacity: 0 !important; pointer-events: none !important; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
+  .hand { position: absolute; width: 62px; height: 68px; z-index: 8; pointer-events: none; animation: tap 1.4s ease-in-out infinite; transition: opacity .3s; opacity: 0; right: 22px; bottom: 6px; }
+  .hand.on-gate { right: auto; bottom: auto; }
+  @keyframes tap { 0%,100% { transform: translate(0,0) rotate(-12deg); } 50% { transform: translate(-6px,-10px) rotate(-12deg); } }
+  /* video slides: the clip takes most of the slide */
+  .vslide { display: flex; flex-direction: column; gap: 14px; padding-bottom: 26px; }
+  .vwrap { flex: 1; min-height: 0; display: flex; justify-content: center; padding-right: 104px; }
+  .video { height: 100%; max-width: 100%; aspect-ratio: 16 / 9; border: 4px solid var(--black); border-radius: 18px; overflow: hidden; background: var(--blue-50); box-shadow: 8px 8px 0 var(--blue); }
+  .video iframe { width: 100%; height: 100%; border: 0; display: block; }
+  /* a big statement that slams in */
+  .slam { opacity: 0; transform: scale(1.14); transition: opacity .45s ease, transform .6s cubic-bezier(.3,1.4,.5,1); }
+  .slide.active .slam { opacity: 1; transform: none; }
+  /* a heading that moved inside a widget, shown as a dropped title card */
+  .title-card { align-self: flex-start; font-family: 'DM Serif Text', serif; font-size: 36px; line-height: 1.1; padding: 12px 22px; border: 3px solid var(--black); border-radius: 14px; background: var(--blue-50); box-shadow: 7px 7px 0 var(--blue); opacity: 0; transform: translateY(-70px) rotate(-3deg); transition: opacity .3s ease .15s, transform .6s cubic-bezier(.3,1.5,.5,1) .15s; }
+  .slide.active .title-card { opacity: 1; transform: rotate(-1deg); }
+  @keyframes popin { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: scale(1); } }
+  @keyframes shake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-6px,3px); } 50% { transform: translate(5px,-3px); } 75% { transform: translate(-3px,2px); } }
+
+  .col { display: flex; flex-direction: column; gap: 14px; padding-bottom: 24px; }
+  .sh { display: flex; align-items: center; gap: 14px; }
+  .sh .n { flex: none; min-width: 56px; height: 56px; padding: 0 8px; border-radius: 14px; border: 3px solid var(--black); background: var(--white); box-shadow: 4px 4px 0 var(--blue-200); display: flex; align-items: center; justify-content: center; font-family: 'DM Serif Text', serif; font-size: 32px; }
+  .sh h3 { font-family: 'DM Serif Text', serif; font-weight: 400; font-size: 34px; line-height: 1.1; }
+  .spacer { flex: 1; }
+  .callout { border: 3px solid var(--black); border-radius: 18px; padding: 14px 18px; background: var(--blue-50); box-shadow: 7px 7px 0 var(--blue); }
+  .vs { display: inline-flex; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 50%; border: 3px solid var(--black); background: var(--blue); color: var(--white); font-family: 'DM Serif Text', serif; font-size: 25px; flex: none; }
+  .lab { font-size: 25px; font-weight: 700; line-height: 1.2; text-align: center; }
+  .pop-in { opacity: 0; transform: scale(.4); }
+  .slide.active .pop-in { animation: popin2 .5s cubic-bezier(.3,1.6,.5,1) forwards; }
+  @keyframes popin2 { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
+
+  .help { position: relative; display: flex; gap: 12px; padding-right: 110px; }
+  .hbtn { font: inherit; font-size: 16px; font-weight: 700; padding: 9px 16px; border-radius: 999px; border: 2.5px solid var(--black); background: var(--white); cursor: pointer; }
+  .hbtn[aria-expanded="true"] { background: var(--black); color: var(--white); }
+  .pop { position: absolute; left: 0; right: 110px; bottom: calc(100% + 10px); display: grid; grid-template-columns: 34px 1fr; gap: 10px; padding: 12px 16px; border-radius: 14px; font-size: 25px; line-height: 1.38; background: var(--white); opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .25s, transform .25s; box-shadow: 0 8px 24px rgba(0,0,0,.15); z-index: 4; }
+  .pop.check { border: 3px solid var(--black); } .pop.stuck { border: 3px dashed var(--black); }
+  .pop.show { opacity: 1; transform: none; pointer-events: auto; }
+
+  .slide, .page { font-size: 25px; line-height: 1.42; }
+  .tplbtn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: var(--white); border: 2.5px solid var(--black); color: var(--black); font-size: 16px; font-weight: 800; text-decoration: none; box-shadow: 0 3px 0 var(--blue); white-space: nowrap; }
+  .tplbtn:hover { background: var(--black); color: var(--white); }
+  .tplbtn:hover svg path, .tplbtn:hover svg line { stroke: var(--white); }
+  .s1 { display: flex; flex-direction: column; justify-content: center; gap: 16px; padding-bottom: 30px; }
+  .art { display: flex; justify-content: center; align-items: center; margin-right: 104px; }
+  .art svg { max-height: 150px; width: auto; max-width: 100%; }
+  .check { display: grid; grid-template-columns: 34px 1fr; gap: 10px; padding: 12px 16px; border: 3px solid var(--black); border-radius: 14px; font-size: 25px; line-height: 1.38; background: var(--blue-50); }
+  .where { align-self: flex-start; font-size: 25px; font-weight: 700; padding: 4px 14px; border-radius: 999px; border: 2.5px solid var(--black); background: var(--blue-50); color: var(--blue); }
+  .bul { display: flex; flex-direction: column; gap: 8px; margin-right: 104px; }
+  .bul li { list-style: none; position: relative; padding-left: 34px; line-height: 1.32; }
+  .bul li::before { content: ''; position: absolute; left: 6px; top: 12px; width: 13px; height: 13px; border-radius: 4px; background: var(--blue); border: 2px solid var(--black); }
+  .quote { border-left: 8px solid var(--blue); padding: 6px 0 6px 20px; margin-right: 104px; font-family: 'DM Serif Text', serif; font-size: 34px; line-height: 1.2; }
+  .attr { font-size: 25px; margin-right: 104px; }
+  .tabs3 { display: flex; flex-wrap: wrap; gap: 10px; margin-right: 104px; }
+  .tab3 { font: inherit; font-size: 25px; font-weight: 800; padding: 6px 16px; border-radius: 999px; border: 3px solid var(--black); background: var(--white); cursor: pointer; }
+  .tab3[aria-selected="true"] { background: var(--blue); color: var(--white); }
+  .pane3 { display: none; } .pane3.on { display: flex; }
+  .card3 { flex-direction: column; gap: 10px; border: 3px solid var(--black); border-radius: 18px; padding: 12px 16px; background: var(--blue-50); box-shadow: 7px 7px 0 var(--blue); margin-right: 104px; }
+  .fld b { display: block; font-size: 25px; font-weight: 800; color: var(--blue); line-height: 1.2; }
+  .fld span { line-height: 1.32; }
+  .bubble { border: 3px solid var(--black); border-radius: 18px 18px 18px 4px; padding: 12px 16px; background: var(--blue-50); font-style: italic; font-size: 25px; line-height: 1.4; margin-right: 104px; }
+  .copy[aria-pressed="true"] { background: var(--blue); color: var(--white); }
+  .copyrow { display: flex; gap: 12px; align-items: center; }
+  .tb { border-collapse: separate; border-spacing: 0; margin-right: 104px; width: calc(100% - 104px); }
+  .tb th, .tb td { border: 2.5px solid var(--black); padding: 8px 10px; font-size: 25px; line-height: 1.25; text-align: left; vertical-align: top; }
+  .tb th { background: var(--blue-50); } .tb th.new { background: var(--blue); color: var(--white); }
+  .ppl { display: flex; justify-content: center; gap: 22px; margin-right: 104px; }
+  .ppl svg { height: 150px; width: auto; }
+  .ppl .bub { opacity: 0; transform: scale(.3); transform-origin: 50% 80%; }
+  .slide.active .ppl .bub { animation: popin2 .5s cubic-bezier(.3,1.6,.5,1) forwards; }
+  .slide.active .ppl .pp:nth-child(1) .bub { animation-delay: .5s; } .slide.active .ppl .pp:nth-child(2) .bub { animation-delay: .8s; } .slide.active .ppl .pp:nth-child(3) .bub { animation-delay: 1.1s; } .slide.active .ppl .pp:nth-child(4) .bub { animation-delay: 2.4s; }
+  .ai-line { font-size: 25px; line-height: 1.38; margin-right: 104px; }
+
+  .op { display: flex; gap: 22px; padding-bottom: 30px; }
+  .op.top { flex-direction: column; justify-content: center; }
+  .op.bottom { flex-direction: column-reverse; justify-content: center; }
+  .op.left { flex-direction: row-reverse; align-items: center; }
+  .op.right { flex-direction: row; align-items: center; }
+  .op.center { flex-direction: column; justify-content: center; align-items: center; }
+  .op .txt { display: flex; flex-direction: column; gap: 16px; }
+  .op.left .txt, .op.right .txt { flex: 1; min-width: 0; }
+  .op.top .txt, .op.bottom .txt { margin-right: 104px; }
+  .op .stmt { font-size: 44px; line-height: 1.14; }
+  .op .stmt.long { font-size: 38px; }
+  .scene { position: relative; flex: none; }
+  .op.top .scene, .op.bottom .scene { align-self: center; margin-right: 104px; }
+  .hookrest { margin-right: 0; }
+  .u { position: absolute; }
+  @keyframes p_pop { from { opacity: 0; transform: scale(.2); } to { opacity: 1; transform: scale(1); } }
+  @keyframes p_up { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
+  @keyframes p_fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes p_draw { to { stroke-dashoffset: 0; } }
+  @keyframes p_bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  @keyframes p_stamp { 0% { opacity: 0; transform: scale(2.4) rotate(-14deg); } 60% { opacity: 1; transform: scale(.9) rotate(-6deg); } 100% { opacity: 1; transform: scale(1) rotate(-6deg); } }
+  @keyframes p_shake { 0%,100% { transform: translate(0,0) rotate(0); } 20% { transform: translate(-5px,2px) rotate(-3deg); } 40% { transform: translate(5px,-2px) rotate(3deg); } 60% { transform: translate(-4px,1px) rotate(-2deg); } 80% { transform: translate(3px,-1px) rotate(2deg); } }
+
+  .sl { padding: 66px 40px 26px; }
+  .q-col { display: flex; flex-direction: column; gap: 12px; }
+  .q-col p { line-height: 1.36; }
+  .q-pad { margin-right: 104px; }
+  .q-chip { align-self: flex-start; font-family: 'DM Serif Text', serif; font-size: 30px; line-height: 1.1; padding: 8px 18px; border: 3px solid var(--black); border-radius: 12px; background: var(--blue-50); box-shadow: 6px 6px 0 var(--blue); opacity: 0; transform: translateY(-50px) rotate(-3deg); transition: opacity .3s ease .1s, transform .55s cubic-bezier(.3,1.5,.5,1) .1s; }
+  .slide.active .q-chip { opacity: 1; transform: rotate(-1deg); }
+  .q-tag { align-self: flex-start; font-size: 25px; font-weight: 700; padding: 3px 14px; border-radius: 999px; border: 2.5px solid var(--black); background: var(--blue-50); color: var(--blue); }
+  .q-grid { display: grid; gap: 20px; align-items: center; }
+  .q-qt { border-left: 8px solid var(--blue); padding: 2px 0 2px 16px; font-family: 'DM Serif Text', serif; font-size: 32px; line-height: 1.18; }
+  .q-qt b { color: var(--blue); font-weight: 400; }
+  .q-tick { display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: start; }
+  .q-tick .ic { font-size: 30px; line-height: 1.15; opacity: 0; } .slide.active .q-tick .ic { animation: p_stamp .4s ease forwards; }
+  .q-tick span:last-child { line-height: 1.3; }
+  .q-strike { position: relative; display: inline-block; }
+  .q-strike::after { content: ''; position: absolute; left: -4px; right: -4px; top: 52%; height: 5px; background: var(--black); transform: scaleX(0); transform-origin: left; }
+  .slide.active .q-strike::after { animation: q_strike .4s ease forwards; animation-delay: inherit; }
+  @keyframes q_strike { to { transform: scaleX(1); } }
+  .q-bub { border: 3px solid var(--black); border-radius: 18px 18px 18px 4px; padding: 6px 14px; background: var(--white); line-height: 1.25; }
+  .q-bub.v { background: var(--blue-50); }
+  .q-k { font-size: 25px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--blue); }
+  @keyframes q_on { to { opacity: 1; } } @keyframes q_off { to { opacity: 0; } }
+  .slide.tt { gap: 6px !important; padding-top: 62px !important; padding-bottom: 14px !important; } .tt p, .tt li { line-height: 1.3; } .tt .bul { gap: 2px; }
+  @keyframes q_pulse { 0% { box-shadow: 0 0 0 0 rgba(0,87,184,.55); } 100% { box-shadow: 0 0 0 26px rgba(0,87,184,0); } }
+
+  .cu { display: inline-flex; flex-direction: column; gap: 2px; padding: 10px 18px; border: 3px dashed #000; border-radius: 14px; background: #FFF; opacity: 0; transform: translateY(18px); }
+  .cu .k { font-size: 25px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #0057B8; }
+  .cu .t { font-family: 'DM Serif Text', serif; font-size: 30px; line-height: 1.12; }
+  @keyframes e7_x { to { transform: scaleX(1); } }
+
+  .w8o { padding: 0; transition: opacity .45s ease, background-color 1.4s ease .2s; }
+  .w8o.active { background-color: #E8F3FA; }
+  .w8o .txt { position: absolute; left: 40px; top: 84px; width: 520px; z-index: 2; display: flex; flex-direction: column; gap: 22px; }
+  .w8o .quote { margin-right: 0; font-size: 44px; line-height: 1.14; border-left-width: 10px; opacity: 0; transform: scale(1.12); transform-origin: left center; transition: opacity .5s ease 2.5s, transform .7s cubic-bezier(.3,1.4,.5,1) 2.5s; }
+  .w8o.active .quote { opacity: 1; transform: none; }
+  .w8o .vis { font-size: 28px; line-height: 1.34; opacity: 0; transition: opacity .6s ease 4.2s; } .w8o.active .vis { opacity: 1; }
+  .w8o .cu { position: absolute; left: 40px; bottom: 34px; transition: opacity .5s ease 5.2s, transform .5s ease 5.2s; } .w8o.active .cu { opacity: 1; transform: none; }
+  .w8-sky { position: absolute; right: 40px; top: 60px; bottom: 0; width: 200px; }
+  .w8-sky .trail { position: absolute; left: 98px; top: 120px; bottom: 0; border-left: 4px dotted #0057B8; transform: scaleY(0); transform-origin: bottom; }
+  .w8o.active .w8-sky .trail { animation: w8_up 1.6s ease-out .5s forwards; } @keyframes w8_up { to { transform: scaleY(1); } }
+  .w8-sky .st { position: absolute; left: 30px; top: 60px; transform: translateY(420px) scale(.35); }
+  .w8o.active .w8-sky .st { animation: w8_rise 1.7s cubic-bezier(.3,.9,.4,1) .5s forwards, w8_snap .5s cubic-bezier(.3,1.7,.5,1) 2.2s forwards; }
+  @keyframes w8_rise { to { transform: translateY(0) scale(.35); } } @keyframes w8_snap { from { transform: translateY(0) scale(.35); } to { transform: translateY(0) scale(1); } }
+  .w8-sky .ray { position: absolute; left: 98px; top: 128px; width: 6px; height: 54px; margin-left: -3px; background: #0057B8; border-radius: 3px; transform-origin: 50% 0; opacity: 0; }
+  .w8o.active .w8-sky .ray { animation: w8_ray .5s ease 2.4s forwards; }
+  @keyframes w8_ray { from { opacity: 0; } to { opacity: 1; } }
+
+  .w8e { display: flex; flex-direction: column; gap: 16px; }
+  .w8e p { margin-right: 104px; line-height: 1.34; }
+  .w8-rule { position: relative; height: 96px; margin-right: 104px; }
+  .w8-rule .bar { position: absolute; left: 0; right: 0; top: 18px; height: 30px; border: 3px solid #000; border-radius: 8px; background: #FFF; }
+  .w8-rule .band { position: absolute; top: 18px; height: 30px; left: calc(3 / 18 * 100%); right: 0; border: 3px solid #000; border-radius: 8px; background: #0057B8; transform: scaleX(0); transform-origin: left; }
+  .slide.active .w8-rule .band { animation: e8_band 1s ease 1s forwards; } @keyframes e8_band { to { transform: scaleX(1); } }
+  .w8-rule .tk { position: absolute; top: 48px; width: 3px; height: 10px; background: #000; }
+  .w8-rule .lb { position: absolute; top: 58px; font-size: 25px; font-weight: 800; transform: translateX(-50%); }
+  .w8-rule .lb.end { transform: translateX(-100%); }
+  .w8-rule .kid { position: absolute; left: calc(3 / 18 * 100%); top: -30px; transform: translateX(-50%); opacity: 0; }
+  .slide.active .w8-rule .kid { animation: w8_walk 1s ease 1s forwards; }
+  @keyframes w8_walk { 0% { opacity: 1; left: calc(3 / 18 * 100%); } 100% { opacity: 1; left: calc(60%); } }
+  .w8e .q-qt { margin-right: 104px; opacity: 0; } .slide.active .w8e .q-qt { animation: p_stamp .55s ease 3.2s forwards; }
+  .w8e .q-qt { transform-origin: left center; }
+
+  .w8g { display: grid; grid-template-columns: 1fr 260px; gap: 26px; align-items: center; }
+  .w8g .q-col { gap: 18px; }
+  .w8g .stmt { font-size: 40px; }
+  .w8-bye { position: relative; margin-right: 104px; justify-self: end; }
+  .w8-bye .sun { transform-box: fill-box; transform-origin: 50% 50%; } .slide.active .w8-bye .sun { animation: w8_set 1.6s ease-in .5s forwards; } @keyframes w8_set { to { transform: translateY(34px); } }
+  .w8-bye .x { position: absolute; left: 50%; top: 42%; width: 190px; margin-left: -95px; margin-top: -95px; opacity: 0; }
+  .slide.active .w8-bye .x { animation: p_stamp .5s ease 2.4s forwards; }
+
+  .w8k { display: flex; flex-direction: column; gap: 6px; }
+  .w8k p { margin-right: 104px; }
+  .w8-star { position: relative; width: 620px; height: 400px; align-self: flex-start; }
+  .w8-star svg.big { position: absolute; left: 190px; top: 46px; width: 240px; height: 240px; }
+  .w8-star .pt { fill: #FFF; } .slide.active .w8-star .pt { animation: w8_lit .4s ease forwards; } @keyframes w8_lit { to { fill: #0057B8; } }
+  .w8-star .lab { position: absolute; font-size: 25px; line-height: 1.2; opacity: 0; } .slide.active .w8-star .lab { animation: p_up .45s ease forwards; }
+  .w8-star .lab b { color: #0057B8; }
+
+  .w8m { display: flex; flex-direction: column; gap: 12px; }
+  .w8m p { margin-right: 104px; line-height: 1.34; }
+  .w8-jar { position: relative; width: 600px; height: 230px; }
+  .w8-jar .src { position: absolute; left: 0; }
+  .w8-jar .coin { position: absolute; left: 76px; width: 26px; height: 26px; border-radius: 50%; background: #8DC8E8; border: 3px solid #000; opacity: 0; }
+  .slide.active .w8-jar .coin { animation: w8_coin .9s ease-in forwards; }
+  @keyframes w8_coin { 0% { opacity: 1; transform: translate(0,0); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)); } }
+  .w8-jar .jar { position: absolute; left: 270px; top: 40px; }
+  .w8-jar .plane { position: absolute; left: 560px; top: -10px; opacity: 0; }
+  .slide.active .w8-jar .plane { animation: w8_fly 1.4s cubic-bezier(.3,.8,.4,1) 3.4s forwards; }
+  @keyframes w8_fly { 0% { opacity: 1; transform: translate(0, 0) rotate(-8deg); } 100% { opacity: 1; transform: translate(-246px, 6px) rotate(0); } }
+  .w8m .kind { opacity: 0; transition: opacity .5s ease 2.9s; } .slide.active .kind { opacity: 1; }
+
+  .w8h { display: flex; flex-direction: column; gap: 10px; }
+  .w8h .title-card { transition-delay: .1s; }
+  .w8h > p { margin-right: 104px; }
+  .w8-hub { position: relative; display: grid; grid-template-columns: 1fr 150px 1fr; gap: 0 18px; margin-right: 104px; flex: none; align-items: center; margin-top: 6px; }
+  .w8-hub .colm { display: flex; flex-direction: column; gap: 12px; }
+  .w8-hub .core { position: relative; display: flex; justify-content: center; align-items: center; }
+  .w8-hub .core .ring { width: 130px; height: 130px; border-radius: 50%; background: #0057B8; border: 4px solid #000; display: flex; align-items: center; justify-content: center; opacity: 0; }
+  .slide.active .w8-hub .core .ring { animation: p_pop .5s cubic-bezier(.3,1.7,.5,1) .4s forwards; }
+  .w8-hub .core .sp { position: absolute; top: 50%; height: 4px; background: #000; width: 46px; transform: scaleX(0); }
+  .w8-hub .core .sp.l { right: 50%; margin-right: 62px; transform-origin: right; } .w8-hub .core .sp.r { left: 50%; margin-left: 62px; transform-origin: left; }
+  .slide.active .w8-hub .core .sp { animation: e7_x .4s ease .8s forwards; }
+  .w8-n { font: inherit; display: grid; grid-template-columns: 50px 1fr; gap: 10px; align-items: center; text-align: left; padding: 6px 12px; border: 3px solid #000; border-radius: 14px; background: #FFF; cursor: pointer;
+    box-shadow: 0 5px 0 #000; font-size: 25px; font-weight: 800; line-height: 1.15; opacity: 0; transition: background .25s, box-shadow .25s, transform .25s; }
+  .w8-n svg { height: 46px; width: auto; display: block; }
+  .slide.active .w8-n { animation: p_pop .4s cubic-bezier(.3,1.6,.5,1) forwards; }
+  .w8-n:hover { background: #E8F3FA; } .w8-n.seen { background: #E8F3FA; } .w8-n.now { box-shadow: 0 2px 0 #000; transform: translateY(3px); border-color: #0057B8; }
+  .w8-pop { position: absolute; inset: -6px 0 auto 0; min-height: 100%; z-index: 3; display: none; flex-direction: column; gap: 10px; padding: 16px 20px; border: 4px solid #000; border-radius: 20px; background: #FFF; box-shadow: 8px 8px 0 #8DC8E8; }
+  .w8-pop.on { display: flex; animation: p_pop .35s cubic-bezier(.3,1.5,.5,1); }
+  .w8-pop .hd { display: grid; grid-template-columns: 64px 1fr 44px; gap: 14px; align-items: center; }
+  .w8-pop .hd svg { height: 60px; width: auto; } .w8-pop .nm { font-size: 25px; line-height: 1.3; }
+  .w8-pop .x { font: inherit; font-size: 25px; line-height: 1; padding: 0; font-weight: 800; width: 44px; height: 44px; border-radius: 50%; border: 2.5px solid #000; background: #FFF; cursor: pointer; }
+  .w8-pop .fld b { font-size: 25px; }
+
+  .w8d { display: grid; grid-template-columns: 1fr 300px; gap: 20px; align-items: center; }
+  .w8d .q-col { gap: 16px; }
+  .w8d .stmt { font-size: 34px; line-height: 1.16; }
+  .w8-dom { position: relative; width: 300px; height: 300px; margin-right: 0; align-self: start; margin-top: 10px; }
+  .w8-dom .c { position: absolute; left: 110px; top: 110px; width: 80px; height: 80px; border-radius: 50%; background: #0057B8; border: 4px solid #000; display: flex; align-items: center; justify-content: center; }
+  .w8-dom .nd { position: absolute; width: 74px; height: 74px; border-radius: 50%; background: #FFF; border: 3px solid #000; display: flex; align-items: center; justify-content: center; }
+  .w8-dom .nd svg { height: 48px; width: auto; }
+  .w8-dom .nd.on { background: #E8F3FA; }
+  .slide.active .w8-dom .nd.dim { animation: w8_dim .5s ease forwards; }
+  @keyframes w8_dim { to { opacity: .28; filter: grayscale(1); transform: scale(.86); } }
+  .w8-dom svg.sp { position: absolute; inset: 0; width: 300px; height: 300px; }
+
+  .w8v { display: flex; flex-direction: column; gap: 18px; }
+  .w8v p { margin-right: 104px; line-height: 1.36; }
+  .w8-acc { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-right: 104px; align-items: end; }
+  .w8-acc .a { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; border: 3px solid #000; border-radius: 18px; padding: 14px; background: #FFF; box-shadow: 6px 6px 0 #8DC8E8; }
+  .w8-acc .a b { font-size: 25px; } .w8-acc .a svg { height: 70px; width: auto; }
+  .w8-acc .hd { position: absolute; top: -56px; left: 50%; margin-left: -30px; opacity: 0; }
+  .w8-acc .hd svg { height: 60px; }
+  .slide.active .w8-acc .g .hd { animation: w8_try 1.2s ease .8s forwards; } @keyframes w8_try { 0% { opacity: 0; } 30%, 70% { opacity: 1; } 100% { opacity: .25; } }
+  .w8-acc .g .no { position: absolute; top: -50px; left: 50%; margin-left: -26px; opacity: 0; } .slide.active .w8-acc .g .no { animation: p_stamp .4s ease 1.6s forwards; }
+  .slide.active .w8-acc .l .hd { animation: p_pop .5s cubic-bezier(.3,1.7,.5,1) 2.3s forwards; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important; transition-delay: 0s !important; }
+  }
+</style>
+</head>
+<body>
+<div class="canvas" id="canvas">
+
+  <div class="topbar">
+    <div class="topleft">
+      <button class="back hidden" id="back" type="button" aria-label="Previous slide">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="dots" id="dots" aria-hidden="true"></div>
+    </div>
+    <div class="topright">
+      <button class="restart" id="restart" type="button">↺ Start over</button>
+    </div>
+  </div>
+<section class="slide w8o active" aria-live="polite" data-hand="6000"><div class="w8-sky" aria-hidden="true"><span class="trail"></span><span class="ray" style="transform:rotate(0deg) translateY(84px)"></span><span class="ray" style="transform:rotate(45deg) translateY(84px)"></span><span class="ray" style="transform:rotate(90deg) translateY(84px)"></span><span class="ray" style="transform:rotate(135deg) translateY(84px)"></span><span class="ray" style="transform:rotate(180deg) translateY(84px)"></span><span class="ray" style="transform:rotate(225deg) translateY(84px)"></span><span class="ray" style="transform:rotate(270deg) translateY(84px)"></span><span class="ray" style="transform:rotate(315deg) translateY(84px)"></span><span class="st"><svg class="" viewBox="0 0 40 40" style="height:140px;width:auto" aria-hidden="true"><path d="M20 3 L25 15 L38 15.5 L28 24 L31.5 37 L20 29.5 L8.5 37 L12 24 L2 15.5 L15 15 Z" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round"/></svg></span></div><div class="txt"><p class="quote"><i>"Together, we create life-changing wishes for children with critical illnesses."</i></p><p class="vis">Its vision is <i>"to grant the wish of every eligible child."</i></p></div><div class="cu" aria-hidden="false"><span class="k">Coming up</span><span class="t">Six Audiences, One Mission</span></div></section><section class="slide sl w8e" data-hand="4200"><p class="auto"><b>Who's eligible:</b> children who are at least 3 and under 18, and who have been diagnosed with a <b>critical illness</b>.</p><div class="w8-rule auto d1" aria-hidden="true"><span class="bar"></span><span class="band"></span><span class="tk" style="left:calc(0 / 18 * 100% - 1.5px)"></span><span class="tk" style="left:calc(1 / 18 * 100% - 1.5px)"></span><span class="tk" style="left:calc(2 / 18 * 100% - 1.5px)"></span><span class="tk" style="left:calc(3 / 18 * 100% - 1.5px)"></span><span class="tk" style="left:calc(4 / 18 * 100% - 1.5px)"></span><span class="tk" style="left:calc(5 / 18 * 100% - 1.5px)"></span><span class="tk" style="left:calc(6 / 18 * 100% - 1.5px)"></span><span class="tk" style="left:calc(7 / 18 * 100% - 1.5px)"></span><span class="tk" style="left:calc(8 / 18 * 100% - 1.5px)"></span><span class="tk" style="left:calc(9 / 18 * 100% - 1.5px)"></span><span class="tk" style="left:calc(10 / 18 * 100% - 1.5px)"></span><span class="tk" style="left:calc(11 / 18 * 100% - 1.5px)"></span><span class="tk" style="left:calc(12 / 18 * 100% - 1.5px)"></span><span class="tk" style="left:calc(13 / 18 * 100% - 1.5px)"></span><span class="tk" style="left:calc(14 / 18 * 100% - 1.5px)"></span><span class="tk" style="left:calc(15 / 18 * 100% - 1.5px)"></span><span class="tk" style="left:calc(16 / 18 * 100% - 1.5px)"></span><span class="tk" style="left:calc(17 / 18 * 100% - 1.5px)"></span><span class="tk" style="left:calc(18 / 18 * 100% - 1.5px)"></span><span class="lb" style="left:0">0</span><span class="lb" style="left:calc(3 / 18 * 100%)">3</span><span class="lb end" style="left:100%">18</span><svg class="kid" viewBox="0 0 40 50" style="height:46px;width:auto" aria-hidden="true"><circle cx="20" cy="12" r="9" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M6 48 q0-22 14-22 q14 0 14 22 z" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></div><p class="auto" style="transition-delay:2.2s">That means an illness that puts a child's life at risk. It doesn't mean the child is dying: Make-A-Wish's FAQ says plainly that</p><p class="q-qt"><i>"a child does not have to be terminally ill."</i></p></section><section class="slide sl w8g" data-hand="3600"><div class="q-col"><p class="auto">That detail matters for your audit.</p><p class="stmt slam" style="transition-delay:.6s">If a post makes a wish sound like a last goodbye, it gets the mission wrong.</p></div><div class="w8-bye" aria-hidden="true"><svg class="" viewBox="0 0 200 220" style="height:280px;width:auto" aria-hidden="true"><rect x="6" y="6" width="188" height="208" rx="18" fill="#FFF" stroke="#000" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="34" cy="28" r="11" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="20" y="46" width="160" height="110" rx="8" fill="#E8F3FA" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><g transform="translate(20 46)"><rect x="0" y="0" width="160" height="110" rx="8" fill="#E4E4E4"/><g class="sun"><circle cx="80" cy="66" r="24" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></g><rect x="0" y="72" width="160" height="38" fill="#FFF" stroke="#000" stroke-width="3"/><path d="M0 72 H160" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M30 186 C24 180 20 176 24 172 C27 169 30 171 30 174 C30 171 33 169 36 172 C40 176 36 180 30 186 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M58 172 H82 V186 H66 L60 191 V186 H58 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 100 100" aria-hidden="true"><path d="M18 18 L82 82 M82 18 L18 82" stroke="#000" stroke-width="16" stroke-linecap="round"/><path d="M18 18 L82 82 M82 18 L18 82" stroke="#0057B8" stroke-width="8" stroke-linecap="round"/></svg></div></section><section class="slide sl w8k" data-hand="4400"><p class="auto"><b>What a wish can be:</b> Make-A-Wish sorts wishes into five kinds. A child might wish:</p><div class="w8-star"><svg class="big" viewBox="0 0 40 40" aria-hidden="true"><path d="M25 15 L28 24 L20 29.5 L12 24 L15 15 Z" fill="#8DC8E8" stroke="#000" stroke-width="1.3" stroke-linejoin="round"/><path class="pt" style="animation-delay:1.00s" d="M15 15 L20 3 L25 15 Z" stroke="#000" stroke-width="1.3" stroke-linejoin="round"/><path class="pt" style="animation-delay:1.55s" d="M25 15 L38 15.5 L28 24 Z" stroke="#000" stroke-width="1.3" stroke-linejoin="round"/><path class="pt" style="animation-delay:2.10s" d="M28 24 L31.5 37 L20 29.5 Z" stroke="#000" stroke-width="1.3" stroke-linejoin="round"/><path class="pt" style="animation-delay:2.65s" d="M20 29.5 L8.5 37 L12 24 Z" stroke="#000" stroke-width="1.3" stroke-linejoin="round"/><path class="pt" style="animation-delay:3.20s" d="M12 24 L2 15.5 L15 15 Z" stroke="#000" stroke-width="1.3" stroke-linejoin="round"/><path d="M20 3 L25 15 L38 15.5 L28 24 L31.5 37 L20 29.5 L8.5 37 L12 24 L2 15.5 L15 15 Z" fill="none" stroke="#000" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="lab" style="left:240px;top:0;width:220px;text-align:center;animation-delay:1.15s"><b>to go</b> somewhere</span><span class="lab" style="left:440px;top:92px;width:180px;animation-delay:1.70s"><b>to be</b> someone</span><span class="lab" style="left:396px;top:300px;width:200px;animation-delay:2.25s"><b>to meet</b> someone</span><span class="lab" style="left:20px;top:300px;width:200px;text-align:right;animation-delay:2.80s"><b>to have</b> something</span><span class="lab" style="left:0;top:92px;width:182px;text-align:right;animation-delay:3.35s"><b>to experience</b> something</span></div></section><section class="slide sl w8m" data-hand="5200"><p class="auto"><b>Where the money comes from:</b> individuals, companies, and private and foundation grants.</p><p class="kind">Some support is <b>in-kind</b>: given as goods or services instead of money, for example, donated flights.</p><div class="w8-jar auto d1" aria-hidden="true"><span class="src" style="top:0px"><svg viewBox="0 0 60 60" style="height:60px;width:auto" aria-hidden="true"><circle cx="30" cy="18" r="11" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M10 56 q0-24 20-24 q20 0 20 24 z" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span><span class="src" style="top:82px"><svg style="height:60px;width:auto" viewBox="0 0 60 60" aria-hidden="true"><rect x="12" y="8" width="36" height="46" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="19" y="15" width="7" height="7" fill="#8DC8E8" stroke="#000" stroke-width="2"/><rect x="19" y="27" width="7" height="7" fill="#8DC8E8" stroke="#000" stroke-width="2"/><rect x="34" y="15" width="7" height="7" fill="#8DC8E8" stroke="#000" stroke-width="2"/><rect x="34" y="27" width="7" height="7" fill="#8DC8E8" stroke="#000" stroke-width="2"/><rect x="25" y="40" width="10" height="14" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span><span class="src" style="top:164px"><svg viewBox="0 0 60 60" style="height:60px;width:auto" aria-hidden="true"><path d="M12 4 H38 L50 16 V56 H12 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M38 4 V16 H50" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 28 H42 M20 36 H42 M20 44 H34" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span><span class="coin" style="top:18px;--dx:214px;--dy:92px;animation-delay:0.60s"></span><span class="coin" style="top:18px;--dx:214px;--dy:92px;animation-delay:1.10s"></span><span class="coin" style="top:18px;--dx:214px;--dy:92px;animation-delay:1.60s"></span><span class="coin" style="top:100px;--dx:214px;--dy:10px;animation-delay:0.85s"></span><span class="coin" style="top:100px;--dx:214px;--dy:10px;animation-delay:1.35s"></span><span class="coin" style="top:100px;--dx:214px;--dy:10px;animation-delay:1.85s"></span><span class="coin" style="top:182px;--dx:214px;--dy:-72px;animation-delay:1.10s"></span><span class="coin" style="top:182px;--dx:214px;--dy:-72px;animation-delay:1.60s"></span><span class="coin" style="top:182px;--dx:214px;--dy:-72px;animation-delay:2.10s"></span><svg class="jar" viewBox="0 0 150 180" style="height:180px;width:auto" aria-hidden="true"><path d="M30 20 H120 V38 C138 48 140 70 140 96 V156 C140 168 132 174 120 174 H30 C18 174 10 168 10 156 V96 C10 70 12 48 30 38 Z" fill="#FFF" stroke="#000" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="8" width="102" height="16" rx="6" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><g transform="translate(51 82) scale(1.2)"><path d="M20 3 L25 15 L38 15.5 L28 24 L31.5 37 L20 29.5 L8.5 37 L12 24 L2 15.5 L15 15 Z" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></g></svg><svg class="plane" viewBox="0 0 110 60" style="height:60px;width:auto" aria-hidden="true"><path d="M6 30 C6 24 14 22 24 22 H86 C100 22 106 26 106 30 C106 34 100 38 86 38 H24 C14 38 6 36 6 30 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M50 22 L66 4 H76 L68 22 Z M50 38 L66 56 H76 L68 38 Z M14 24 L8 10 H16 L26 22" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></div></section><section class="slide sl w8h" data-hand="3200"><span class="title-card">Six Audiences, One Mission</span><p class="auto d1">Make-A-Wish names the people it needs. Each one does a different job for a wish:</p><div class="w8-hub"><div class="colm"><button type="button" class="w8-n crate" data-k="0" style="animation-delay:1.00s"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M8 30 L30 9 L52 30 V54 H8 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="36" width="12" height="18" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Families</span></button><button type="button" class="w8-n crate" data-k="1" style="animation-delay:1.25s"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M14 8 V24 C14 36 32 36 32 24 V8" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M23 34 V42 C23 54 46 54 46 42 V36" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="46" cy="30" r="7" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M10 8 H18 M28 8 H36" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Medical professionals</span></button><button type="button" class="w8-n crate" data-k="2" style="animation-delay:1.50s"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 31 C20 23 12 17 18 10 C22 6 28 8 30 13 C32 8 38 6 42 10 C48 17 40 23 30 31 Z" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M4 42 C12 39 18 44 28 44 H42 C48 44 48 50 42 50 H28 M4 54 H40 L55 42 C57 38 53 35 49 37 L42 43" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Donors</span></button></div><div class="core" aria-hidden="true"><span class="sp l"></span><span class="ring"><svg class="" viewBox="0 0 40 40" style="height:70px;width:auto" aria-hidden="true"><path d="M20 3 L25 15 L38 15.5 L28 24 L31.5 37 L20 29.5 L8.5 37 L12 24 L2 15.5 L15 15 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round"/></svg></span><span class="sp r"></span></div><div class="colm"><button type="button" class="w8-n crate" data-k="3" style="animation-delay:1.75s"><svg viewBox="0 0 60 60" aria-hidden="true"><rect x="12" y="8" width="36" height="46" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="19" y="15" width="7" height="7" fill="#8DC8E8" stroke="#000" stroke-width="2"/><rect x="19" y="27" width="7" height="7" fill="#8DC8E8" stroke="#000" stroke-width="2"/><rect x="34" y="15" width="7" height="7" fill="#8DC8E8" stroke="#000" stroke-width="2"/><rect x="34" y="27" width="7" height="7" fill="#8DC8E8" stroke="#000" stroke-width="2"/><rect x="25" y="40" width="10" height="14" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Corporate supporters and sponsors</span></button><button type="button" class="w8-n crate" data-k="4" style="animation-delay:2.00s"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M20 56 V30 L12 22 C9 19 12 14 16 17 L22 23 V10 C22 6 28 6 28 10 V22 V7 C28 3 34 3 34 7 V22 V10 C34 6 40 6 40 10 V24 V16 C40 12 46 12 46 16 V38 C46 50 40 56 32 56 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Volunteers</span></button><button type="button" class="w8-n crate" data-k="5" style="animation-delay:2.25s"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="16" cy="22" r="8" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="44" cy="22" r="8" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="30" cy="34" r="10" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="12" cy="46" r="6" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="48" cy="46" r="6" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><span>The wider community</span></button></div><div class="w8-pop" data-k="0"><div class="hd"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M8 30 L30 9 L52 30 V54 H8 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="36" width="12" height="18" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="nm"><b>Families</b> of children with critical illnesses</span><button type="button" class="x" aria-label="Close">✕</button></div><div class="fld"><b>What they do for a wish</b><span>Hear about Make-A-Wish and ask for a wish</span></div><div class="fld"><b>A post that works for them…</b><span>…tells them their child may be eligible, and how to start</span></div></div><div class="w8-pop" data-k="1"><div class="hd"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M14 8 V24 C14 36 32 36 32 24 V8" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M23 34 V42 C23 54 46 54 46 42 V36" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="46" cy="30" r="7" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M10 8 H18 M28 8 H36" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="nm"><b>Medical professionals</b> (doctors, nurses, social workers)</span><button type="button" class="x" aria-label="Close">✕</button></div><div class="fld"><b>What they do for a wish</b><span>Refer children they treat</span></div><div class="fld"><b>A post that works for them…</b><span>…shows who can be referred, and how easy it is</span></div></div><div class="w8-pop" data-k="2"><div class="hd"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 31 C20 23 12 17 18 10 C22 6 28 8 30 13 C32 8 38 6 42 10 C48 17 40 23 30 31 Z" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M4 42 C12 39 18 44 28 44 H42 C48 44 48 50 42 50 H28 M4 54 H40 L55 42 C57 38 53 35 49 37 L42 43" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="nm"><b>Donors</b></span><button type="button" class="x" aria-label="Close">✕</button></div><div class="fld"><b>What they do for a wish</b><span>Give money</span></div><div class="fld"><b>A post that works for them…</b><span>…shows what a gift makes possible</span></div></div><div class="w8-pop" data-k="3"><div class="hd"><svg viewBox="0 0 60 60" aria-hidden="true"><rect x="12" y="8" width="36" height="46" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="19" y="15" width="7" height="7" fill="#8DC8E8" stroke="#000" stroke-width="2"/><rect x="19" y="27" width="7" height="7" fill="#8DC8E8" stroke="#000" stroke-width="2"/><rect x="34" y="15" width="7" height="7" fill="#8DC8E8" stroke="#000" stroke-width="2"/><rect x="34" y="27" width="7" height="7" fill="#8DC8E8" stroke="#000" stroke-width="2"/><rect x="25" y="40" width="10" height="14" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="nm"><b>Corporate supporters and sponsors</b></span><button type="button" class="x" aria-label="Close">✕</button></div><div class="fld"><b>What they do for a wish</b><span>Fund wishes, give in-kind, run campaigns</span></div><div class="fld"><b>A post that works for them…</b><span>…credits them in a way they're proud to share</span></div></div><div class="w8-pop" data-k="4"><div class="hd"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M20 56 V30 L12 22 C9 19 12 14 16 17 L22 23 V10 C22 6 28 6 28 10 V22 V7 C28 3 34 3 34 7 V22 V10 C34 6 40 6 40 10 V24 V16 C40 12 46 12 46 16 V38 C46 50 40 56 32 56 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="nm"><b>Volunteers</b></span><button type="button" class="x" aria-label="Close">✕</button></div><div class="fld"><b>What they do for a wish</b><span>Help grant wishes locally (each country's team recruits its own)</span></div><div class="fld"><b>A post that works for them…</b><span>…shows what volunteering is like, and where to sign up</span></div></div><div class="w8-pop" data-k="5"><div class="hd"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="16" cy="22" r="8" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="44" cy="22" r="8" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="30" cy="34" r="10" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="12" cy="46" r="6" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="48" cy="46" r="6" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="nm"><b>The wider community</b></span><button type="button" class="x" aria-label="Close">✕</button></div><div class="fld"><b>What they do for a wish</b><span>Recognize the name, share, and pass it on</span></div><div class="fld"><b>A post that works for them…</b><span>…makes someone stop scrolling and remember Make-A-Wish</span></div></div></div></section><section class="slide sl w8d" data-hand="4400"><div class="q-col"><p class="stmt slam"><b>The last row is the one this externship is built around.</b></p><p class="auto d2">When people don't recognize the name, every other row gets harder: families don't ask, donors don't give, nurses don't think to refer.</p></div><div class="w8-dom" aria-hidden="true"><svg class="sp" viewBox="0 0 300 300" aria-hidden="true"><path d="M150 150 L150 37" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M150 150 L263 103" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M150 150 L263 197" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M150 150 L150 263" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M150 150 L37 197" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M150 150 L37 103" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="c"><svg class="" viewBox="0 0 40 40" style="height:50px;width:auto" aria-hidden="true"><path d="M20 3 L25 15 L38 15.5 L28 24 L31.5 37 L20 29.5 L8.5 37 L12 24 L2 15.5 L15 15 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round"/></svg></span><span class="nd on dim" style="left:113px;top:0px;animation-delay:1.4s"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="16" cy="22" r="8" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="44" cy="22" r="8" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="30" cy="34" r="10" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="12" cy="46" r="6" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="48" cy="46" r="6" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span><span class="nd on dim" style="left:226px;top:66px;animation-delay:2.4s"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M8 30 L30 9 L52 30 V54 H8 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="36" width="12" height="18" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span><span class="nd on dim" style="left:226px;top:160px;animation-delay:3.6s"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M14 8 V24 C14 36 32 36 32 24 V8" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M23 34 V42 C23 54 46 54 46 42 V36" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="46" cy="30" r="7" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M10 8 H18 M28 8 H36" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span><span class="nd on dim" style="left:113px;top:226px;animation-delay:3.0s"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 31 C20 23 12 17 18 10 C22 6 28 8 30 13 C32 8 38 6 42 10 C48 17 40 23 30 31 Z" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M4 42 C12 39 18 44 28 44 H42 C48 44 48 50 42 50 H28 M4 54 H40 L55 42 C57 38 53 35 49 37 L42 43" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span><span class="nd" style="left:0px;top:160px"><svg viewBox="0 0 60 60" aria-hidden="true"><rect x="12" y="8" width="36" height="46" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="19" y="15" width="7" height="7" fill="#8DC8E8" stroke="#000" stroke-width="2"/><rect x="19" y="27" width="7" height="7" fill="#8DC8E8" stroke="#000" stroke-width="2"/><rect x="34" y="15" width="7" height="7" fill="#8DC8E8" stroke="#000" stroke-width="2"/><rect x="34" y="27" width="7" height="7" fill="#8DC8E8" stroke="#000" stroke-width="2"/><rect x="25" y="40" width="10" height="14" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span><span class="nd" style="left:0px;top:66px"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M20 56 V30 L12 22 C9 19 12 14 16 17 L22 23 V10 C22 6 28 6 28 10 V22 V7 C28 3 34 3 34 7 V22 V10 C34 6 40 6 40 10 V24 V16 C40 12 46 12 46 16 V38 C46 50 40 56 32 56 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span></div></section><section class="slide sl w8v" data-hand="3600"><p class="auto">📌 Make-A-Wish International itself doesn't recruit volunteers. Its FAQ says each country's team <i>"manages staffing and volunteering needs locally."</i></p><p class="auto d1">Keep that in mind when you look at who the global account and your country's account are each talking to.</p><div class="w8-acc auto d2" aria-hidden="true"><div class="a g"><span class="hd"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M20 56 V30 L12 22 C9 19 12 14 16 17 L22 23 V10 C22 6 28 6 28 10 V22 V7 C28 3 34 3 34 7 V22 V10 C34 6 40 6 40 10 V24 V16 C40 12 46 12 46 16 V38 C46 50 40 56 32 56 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span><svg class="no" viewBox="0 0 52 52" style="height:52px;width:auto" aria-hidden="true"><circle cx="26" cy="26" r="22" fill="#FFF" stroke="#000" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M12 40 L40 12" stroke="#000" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg><svg viewBox="0 0 70 70" aria-hidden="true"><circle cx="35" cy="35" r="30" fill="#E8F3FA" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="35" cy="35" rx="13" ry="30" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M5 35 H65 M10 20 H60 M10 50 H60" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><b>global account</b></div><div class="a l"><span class="hd"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M20 56 V30 L12 22 C9 19 12 14 16 17 L22 23 V10 C22 6 28 6 28 10 V22 V7 C28 3 34 3 34 7 V22 V10 C34 6 40 6 40 10 V24 V16 C40 12 46 12 46 16 V38 C46 50 40 56 32 56 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M8 30 L30 9 L52 30 V54 H8 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="36" width="12" height="18" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><b>your country's account</b></div></div></section>
+  <!-- forward arrow -->
+  <button class="fwd" id="fwd" type="button" aria-label="Next slide">
+    <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12 L19 12 M13 6 L19 12 L13 18" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+
+  <!-- pointing hand cue -->
+  <svg class="hand" id="hand" viewBox="0 0 58 64" aria-hidden="true"><path d="M22 6 c0-3.5 6-3.5 6 0 v22 l2-1 c0-3.5 6-3.5 6 0 v2 c0-3.5 6-3.5 6 0 v3 c0-3.5 6-3.5 6 0 v12 c0 10-6 16-15 16 h-5 c-6 0-9-3-12-8 l-8-13 c-2-3 2-6 5-3 l6 6 z" fill="#FFFFFF" stroke="#000" stroke-width="3" stroke-linejoin="round"/><line x1="28" y1="30" x2="28" y2="38" stroke="#000" stroke-width="2"/><line x1="36" y1="31" x2="36" y2="38" stroke="#000" stroke-width="2"/><line x1="44" y1="33" x2="44" y2="39" stroke="#000" stroke-width="2"/></svg>
+</div>
+
+<script>
+  (function () {
+    const pops = [...document.querySelectorAll('.w8-pop')], ns = [...document.querySelectorAll('.w8-n')];
+    function close() { pops.forEach(p => p.classList.remove('on')); ns.forEach(n => n.classList.remove('now')); }
+    ns.forEach(n => n.addEventListener('click', () => { close(); n.classList.add('now', 'seen'); pops[+n.dataset.k].classList.add('on'); }));
+    pops.forEach(p => { p.querySelector('.x').addEventListener('click', close); });
+    window.W = Object.assign(window.W || {}, { onRestart: () => { close(); ns.forEach(n => n.classList.remove('seen')); }, onSlide: () => close() });
+  })();
+
+  document.querySelectorAll('.tabset').forEach(ts => {
+    const tabs = [...ts.querySelectorAll('.tab3')], panes = [...ts.querySelectorAll('.pane3')];
+    tabs.forEach((t, i) => t.addEventListener('click', () => { tabs.forEach((x, k) => x.setAttribute('aria-selected', k === i ? 'true' : 'false')); panes.forEach((p, k) => p.classList.toggle('on', k === i)); }));
+  });
+  document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', () => {
+    const t = document.getElementById(b.dataset.copy).textContent.trim().replace(/^"|"$/g, '');
+    const done = () => { b.setAttribute('aria-pressed', 'true'); b.textContent = '✓ Copied'; setTimeout(() => { b.setAttribute('aria-pressed', 'false'); b.textContent = '⧉ Copy prompt'; }, 1800); };
+    const fallback = () => { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove(); done(); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
+  }));
+
+  window.W = Object.assign(window.W || {}, { onSlide: () => closePops() });
+  function closePops() {
+    document.querySelectorAll('.hbtn[data-pop]').forEach(b => { b.setAttribute('aria-expanded', 'false'); document.getElementById(b.dataset.pop).classList.remove('show'); });
+  }
+  document.querySelectorAll('.hbtn[data-pop]').forEach(b => b.addEventListener('click', () => {
+    const open = b.getAttribute('aria-expanded') === 'true';
+    closePops();
+    if (!open) { b.setAttribute('aria-expanded', 'true'); document.getElementById(b.dataset.pop).classList.add('show'); }
+  }));
+
+  // Fill the whole embed: scale so the canvas is at least 800x600, then stretch it to the embed's shape
+  const canvas = document.getElementById('canvas');
+  function fit() {
+    const w = window.innerWidth, h = window.innerHeight;
+    const scale = Math.min(w / 800, h / 600);
+    canvas.style.width = (w / scale) + 'px';
+    canvas.style.height = (h / scale) + 'px';
+    canvas.style.transform = `scale(${scale})`;
+    placeHand();
+  }
+  const W = window.W || {};
+  const slides = [...document.querySelectorAll('.slide')];
+  document.getElementById('dots').innerHTML = slides.map(() => '<span class="dot"></span>').join('');
+  const dots = [...document.querySelectorAll('.dot')];
+  const fwd = document.getElementById('fwd'), back = document.getElementById('back'), hand = document.getElementById('hand');
+  let current = 0, handTimer;
+
+  const gateOf = s => s.dataset.gate ? s.querySelector(s.dataset.gate) : null;
+  const locked = s => !!s.dataset.gate && !s.classList.contains('opened');
+  // until a gate is tapped the hand points at it; otherwise it points at the forward arrow
+  function placeHand() {
+    const s = slides[current], g = locked(s) ? gateOf(s) : null;
+    hand.classList.toggle('on-gate', !!g);
+    if (g) {
+      const c = canvas.getBoundingClientRect(), r = g.getBoundingClientRect(), k = c.width / canvas.offsetWidth;
+      hand.style.left = ((r.left + r.width * 0.65 - c.left) / k) + 'px';
+      hand.style.top = ((r.top + r.height * 0.55 - c.top) / k) + 'px';
+    } else { hand.style.left = ''; hand.style.top = ''; }
+  }
+  function showFwd(delay) {
+    const s = slides[current];
+    fwd.classList.toggle('hidden', current === slides.length - 1 || locked(s));
+    hand.style.opacity = 0;
+    clearTimeout(handTimer);
+    if (current < slides.length - 1 || locked(s)) handTimer = setTimeout(() => { placeHand(); hand.style.opacity = 1; }, delay != null ? delay : +(s.dataset.hand || 2600));
+  }
+  function go(to) {
+    slides.forEach((s, i) => s.classList.toggle('active', i === to));
+    current = to;
+    dots.forEach((d, i) => d.className = 'dot' + (i < current ? ' done' : i === current ? ' now' : ''));
+    back.classList.toggle('hidden', current === 0);
+    // load a clip only on its slide, and unload it when leaving so it stops playing
+    document.querySelectorAll('iframe[data-src]').forEach(f => {
+      const on = f.closest('.slide') === slides[current];
+      if (on && !f.getAttribute('src')) f.src = f.dataset.src; else if (!on && f.getAttribute('src')) f.removeAttribute('src');
+    });
+    if (W.onSlide) W.onSlide(current, slides[current]);
+    showFwd();
+  }
+  slides.forEach(s => {
+    const g = gateOf(s); if (!g) return;
+    g.addEventListener('click', () => {
+      if (s.classList.contains('opened')) return;
+      s.classList.add('opened');
+      if (W.onOpen) W.onOpen(s);
+      showFwd(+(s.dataset.after || 1600));
+    });
+  });
+  fwd.addEventListener('click', () => { if (current < slides.length - 1) go(current + 1); });
+  back.addEventListener('click', () => { if (current > 0) go(current - 1); });
+  document.getElementById('restart').addEventListener('click', () => { slides.forEach(s => s.classList.remove('opened')); if (W.onRestart) W.onRestart(); go(0); });
+  window.addEventListener('resize', fit);
+  // preview helper: #N opens slide N; add "open" (e.g. #4open) to show a gated slide already opened
+  const start = parseInt(location.hash.slice(1), 10);
+  const target = start >= 1 && start <= slides.length ? start - 1 : 0;
+  if (location.hash.includes('open')) { slides[target].classList.add('opened'); if (W.onOpen) W.onOpen(slides[target]); }
+  go(target);
+  fit();
+</script>
+</body>
+</html>
