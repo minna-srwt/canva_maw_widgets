@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who Does What</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Text:ital@0;1&family=Inter:ital,wght@0,400;0,600;0,700;0,800;1,400;1,700&display=swap" rel="stylesheet">
+<style>
+  :root { --black: #000000; --white: #FFFFFF; --gray: #E4E4E4; --soft: #F4F4F4; --blue-50: #E8F3FA; --blue-200: #8DC8E8; --blue: #0057B8; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--white); }
+  body { font-family: 'Inter', sans-serif; color: var(--black); }
+  .serif { font-family: 'DM Serif Text', serif; font-weight: 400; }
+  /* Canvas is designed at 600px tall; its width stretches to fill the embed (set by the script) */
+  .canvas { position: absolute; top: 0; left: 0; width: 800px; height: 600px; transform-origin: top left; background: var(--white); overflow: hidden; }
+  .topbar { position: absolute; top: 0; left: 0; right: 0; height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; z-index: 6; }
+  .topleft, .topright { display: flex; align-items: center; gap: 12px; }
+  .dots { display: flex; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--white); border: 1.5px solid var(--black); transition: all .3s; }
+  .dot.done { background: var(--gray); }
+  .dot.now { background: var(--black); transform: scale(1.3); }
+  .restart { font-family: 'Inter', sans-serif; font-size: 16px; font-weight: 600; background: var(--white); border: 1.5px solid var(--black); color: var(--black); border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+  .restart:hover { background: var(--gray); }
+  .slide { position: absolute; inset: 0; padding: 70px 40px 30px; opacity: 0; pointer-events: none; transition: opacity .45s ease; overflow: hidden; }
+  .slide.active { opacity: 1; pointer-events: auto; }
+  .auto { opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .5s ease; }
+  .slide.active .auto { opacity: 1; transform: none; }
+  .d1 { transition-delay: .4s !important; } .d2 { transition-delay: .9s !important; } .d3 { transition-delay: 1.4s !important; } .d4 { transition-delay: 1.9s !important; } .d5 { transition-delay: 2.4s !important; }
+  a { color: var(--black); text-decoration: underline; text-decoration-color: var(--blue); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+  a:hover { color: var(--blue); }
+  p, li { font-size: 25px; line-height: 1.42; }
+  .pad { margin-right: 104px; }
+  .kick { font-size: 25px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--blue); }
+  .stmt { font-family: 'DM Serif Text', serif; font-size: 40px; line-height: 1.15; }
+  .stmt b, .hl { font-weight: 400; color: var(--blue); }
+  .fwd { position: absolute; right: 30px; bottom: 28px; width: 84px; height: 84px; border-radius: 50%; border: 3px solid var(--black); background: var(--blue); cursor: pointer; z-index: 7; display: flex; align-items: center; justify-content: center; animation: bob 1.4s ease-in-out infinite; box-shadow: 0 6px 0 var(--black); transition: opacity .3s; }
+  .fwd:hover { background: var(--black); }
+  @keyframes bob { 0%,100% { transform: translateX(0); } 50% { transform: translateX(9px); } }
+  .back { width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--black); background: var(--white); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: opacity .3s; }
+  .back:hover { background: var(--gray); }
+  .hidden { opacity: 0 !important; pointer-events: none !important; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
+  .hand { position: absolute; width: 62px; height: 68px; z-index: 8; pointer-events: none; animation: tap 1.4s ease-in-out infinite; transition: opacity .3s; opacity: 0; right: 22px; bottom: 6px; }
+  .hand.on-gate { right: auto; bottom: auto; }
+  @keyframes tap { 0%,100% { transform: translate(0,0) rotate(-12deg); } 50% { transform: translate(-6px,-10px) rotate(-12deg); } }
+  /* video slides: the clip takes most of the slide */
+  .vslide { display: flex; flex-direction: column; gap: 14px; padding-bottom: 26px; }
+  .vwrap { flex: 1; min-height: 0; display: flex; justify-content: center; padding-right: 104px; }
+  .video { height: 100%; max-width: 100%; aspect-ratio: 16 / 9; border: 4px solid var(--black); border-radius: 18px; overflow: hidden; background: var(--blue-50); box-shadow: 8px 8px 0 var(--blue); }
+  .video iframe { width: 100%; height: 100%; border: 0; display: block; }
+  /* a big statement that slams in */
+  .slam { opacity: 0; transform: scale(1.14); transition: opacity .45s ease, transform .6s cubic-bezier(.3,1.4,.5,1); }
+  .slide.active .slam { opacity: 1; transform: none; }
+  /* a heading that moved inside a widget, shown as a dropped title card */
+  .title-card { align-self: flex-start; font-family: 'DM Serif Text', serif; font-size: 36px; line-height: 1.1; padding: 12px 22px; border: 3px solid var(--black); border-radius: 14px; background: var(--blue-50); box-shadow: 7px 7px 0 var(--blue); opacity: 0; transform: translateY(-70px) rotate(-3deg); transition: opacity .3s ease .15s, transform .6s cubic-bezier(.3,1.5,.5,1) .15s; }
+  .slide.active .title-card { opacity: 1; transform: rotate(-1deg); }
+  @keyframes popin { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: scale(1); } }
+  @keyframes shake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-6px,3px); } 50% { transform: translate(5px,-3px); } 75% { transform: translate(-3px,2px); } }
+
+  .col { display: flex; flex-direction: column; gap: 14px; padding-bottom: 24px; }
+  .sh { display: flex; align-items: center; gap: 14px; }
+  .sh .n { flex: none; min-width: 56px; height: 56px; padding: 0 8px; border-radius: 14px; border: 3px solid var(--black); background: var(--white); box-shadow: 4px 4px 0 var(--blue-200); display: flex; align-items: center; justify-content: center; font-family: 'DM Serif Text', serif; font-size: 32px; }
+  .sh h3 { font-family: 'DM Serif Text', serif; font-weight: 400; font-size: 34px; line-height: 1.1; }
+  .spacer { flex: 1; }
+  .callout { border: 3px solid var(--black); border-radius: 18px; padding: 14px 18px; background: var(--blue-50); box-shadow: 7px 7px 0 var(--blue); }
+  .vs { display: inline-flex; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 50%; border: 3px solid var(--black); background: var(--blue); color: var(--white); font-family: 'DM Serif Text', serif; font-size: 25px; flex: none; }
+  .lab { font-size: 25px; font-weight: 700; line-height: 1.2; text-align: center; }
+  .pop-in { opacity: 0; transform: scale(.4); }
+  .slide.active .pop-in { animation: popin2 .5s cubic-bezier(.3,1.6,.5,1) forwards; }
+  @keyframes popin2 { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
+
+  .help { position: relative; display: flex; gap: 12px; padding-right: 110px; }
+  .hbtn { font: inherit; font-size: 16px; font-weight: 700; padding: 9px 16px; border-radius: 999px; border: 2.5px solid var(--black); background: var(--white); cursor: pointer; }
+  .hbtn[aria-expanded="true"] { background: var(--black); color: var(--white); }
+  .pop { position: absolute; left: 0; right: 110px; bottom: calc(100% + 10px); display: grid; grid-template-columns: 34px 1fr; gap: 10px; padding: 12px 16px; border-radius: 14px; font-size: 25px; line-height: 1.38; background: var(--white); opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .25s, transform .25s; box-shadow: 0 8px 24px rgba(0,0,0,.15); z-index: 4; }
+  .pop.check { border: 3px solid var(--black); } .pop.stuck { border: 3px dashed var(--black); }
+  .pop.show { opacity: 1; transform: none; pointer-events: auto; }
+
+  .slide, .page { font-size: 25px; line-height: 1.42; }
+  .tplbtn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: var(--white); border: 2.5px solid var(--black); color: var(--black); font-size: 16px; font-weight: 800; text-decoration: none; box-shadow: 0 3px 0 var(--blue); white-space: nowrap; }
+  .tplbtn:hover { background: var(--black); color: var(--white); }
+  .tplbtn:hover svg path, .tplbtn:hover svg line { stroke: var(--white); }
+  .s1 { display: flex; flex-direction: column; justify-content: center; gap: 16px; padding-bottom: 30px; }
+  .art { display: flex; justify-content: center; align-items: center; margin-right: 104px; }
+  .art svg { max-height: 150px; width: auto; max-width: 100%; }
+  .check { display: grid; grid-template-columns: 34px 1fr; gap: 10px; padding: 12px 16px; border: 3px solid var(--black); border-radius: 14px; font-size: 25px; line-height: 1.38; background: var(--blue-50); }
+  .where { align-self: flex-start; font-size: 25px; font-weight: 700; padding: 4px 14px; border-radius: 999px; border: 2.5px solid var(--black); background: var(--blue-50); color: var(--blue); }
+  .bul { display: flex; flex-direction: column; gap: 8px; margin-right: 104px; }
+  .bul li { list-style: none; position: relative; padding-left: 34px; line-height: 1.32; }
+  .bul li::before { content: ''; position: absolute; left: 6px; top: 12px; width: 13px; height: 13px; border-radius: 4px; background: var(--blue); border: 2px solid var(--black); }
+  .quote { border-left: 8px solid var(--blue); padding: 6px 0 6px 20px; margin-right: 104px; font-family: 'DM Serif Text', serif; font-size: 34px; line-height: 1.2; }
+  .attr { font-size: 25px; margin-right: 104px; }
+  .tabs3 { display: flex; flex-wrap: wrap; gap: 10px; margin-right: 104px; }
+  .tab3 { font: inherit; font-size: 25px; font-weight: 800; padding: 6px 16px; border-radius: 999px; border: 3px solid var(--black); background: var(--white); cursor: pointer; }
+  .tab3[aria-selected="true"] { background: var(--blue); color: var(--white); }
+  .pane3 { display: none; } .pane3.on { display: flex; }
+  .card3 { flex-direction: column; gap: 10px; border: 3px solid var(--black); border-radius: 18px; padding: 12px 16px; background: var(--blue-50); box-shadow: 7px 7px 0 var(--blue); margin-right: 104px; }
+  .fld b { display: block; font-size: 25px; font-weight: 800; color: var(--blue); line-height: 1.2; }
+  .fld span { line-height: 1.32; }
+  .bubble { border: 3px solid var(--black); border-radius: 18px 18px 18px 4px; padding: 12px 16px; background: var(--blue-50); font-style: italic; font-size: 25px; line-height: 1.4; margin-right: 104px; }
+  .copy[aria-pressed="true"] { background: var(--blue); color: var(--white); }
+  .copyrow { display: flex; gap: 12px; align-items: center; }
+  .tb { border-collapse: separate; border-spacing: 0; margin-right: 104px; width: calc(100% - 104px); }
+  .tb th, .tb td { border: 2.5px solid var(--black); padding: 8px 10px; font-size: 25px; line-height: 1.25; text-align: left; vertical-align: top; }
+  .tb th { background: var(--blue-50); } .tb th.new { background: var(--blue); color: var(--white); }
+  .ppl { display: flex; justify-content: center; gap: 22px; margin-right: 104px; }
+  .ppl svg { height: 150px; width: auto; }
+  .ppl .bub { opacity: 0; transform: scale(.3); transform-origin: 50% 80%; }
+  .slide.active .ppl .bub { animation: popin2 .5s cubic-bezier(.3,1.6,.5,1) forwards; }
+  .slide.active .ppl .pp:nth-child(1) .bub { animation-delay: .5s; } .slide.active .ppl .pp:nth-child(2) .bub { animation-delay: .8s; } .slide.active .ppl .pp:nth-child(3) .bub { animation-delay: 1.1s; } .slide.active .ppl .pp:nth-child(4) .bub { animation-delay: 2.4s; }
+  .ai-line { font-size: 25px; line-height: 1.38; margin-right: 104px; }
+
+  .op { display: flex; gap: 22px; padding-bottom: 30px; }
+  .op.top { flex-direction: column; justify-content: center; }
+  .op.bottom { flex-direction: column-reverse; justify-content: center; }
+  .op.left { flex-direction: row-reverse; align-items: center; }
+  .op.right { flex-direction: row; align-items: center; }
+  .op.center { flex-direction: column; justify-content: center; align-items: center; }
+  .op .txt { display: flex; flex-direction: column; gap: 16px; }
+  .op.left .txt, .op.right .txt { flex: 1; min-width: 0; }
+  .op.top .txt, .op.bottom .txt { margin-right: 104px; }
+  .op .stmt { font-size: 44px; line-height: 1.14; }
+  .op .stmt.long { font-size: 38px; }
+  .scene { position: relative; flex: none; }
+  .op.top .scene, .op.bottom .scene { align-self: center; margin-right: 104px; }
+  .hookrest { margin-right: 0; }
+  .u { position: absolute; }
+  @keyframes p_pop { from { opacity: 0; transform: scale(.2); } to { opacity: 1; transform: scale(1); } }
+  @keyframes p_up { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
+  @keyframes p_fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes p_draw { to { stroke-dashoffset: 0; } }
+  @keyframes p_bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  @keyframes p_stamp { 0% { opacity: 0; transform: scale(2.4) rotate(-14deg); } 60% { opacity: 1; transform: scale(.9) rotate(-6deg); } 100% { opacity: 1; transform: scale(1) rotate(-6deg); } }
+  @keyframes p_shake { 0%,100% { transform: translate(0,0) rotate(0); } 20% { transform: translate(-5px,2px) rotate(-3deg); } 40% { transform: translate(5px,-2px) rotate(3deg); } 60% { transform: translate(-4px,1px) rotate(-2deg); } 80% { transform: translate(3px,-1px) rotate(2deg); } }
+
+  .sl { padding: 66px 40px 26px; }
+  .q-col { display: flex; flex-direction: column; gap: 12px; }
+  .q-col p { line-height: 1.36; }
+  .q-pad { margin-right: 104px; }
+  .q-chip { align-self: flex-start; font-family: 'DM Serif Text', serif; font-size: 30px; line-height: 1.1; padding: 8px 18px; border: 3px solid var(--black); border-radius: 12px; background: var(--blue-50); box-shadow: 6px 6px 0 var(--blue); opacity: 0; transform: translateY(-50px) rotate(-3deg); transition: opacity .3s ease .1s, transform .55s cubic-bezier(.3,1.5,.5,1) .1s; }
+  .slide.active .q-chip { opacity: 1; transform: rotate(-1deg); }
+  .q-tag { align-self: flex-start; font-size: 25px; font-weight: 700; padding: 3px 14px; border-radius: 999px; border: 2.5px solid var(--black); background: var(--blue-50); color: var(--blue); }
+  .q-grid { display: grid; gap: 20px; align-items: center; }
+  .q-qt { border-left: 8px solid var(--blue); padding: 2px 0 2px 16px; font-family: 'DM Serif Text', serif; font-size: 32px; line-height: 1.18; }
+  .q-qt b { color: var(--blue); font-weight: 400; }
+  .q-tick { display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: start; }
+  .q-tick .ic { font-size: 30px; line-height: 1.15; opacity: 0; } .slide.active .q-tick .ic { animation: p_stamp .4s ease forwards; }
+  .q-tick span:last-child { line-height: 1.3; }
+  .q-strike { position: relative; display: inline-block; }
+  .q-strike::after { content: ''; position: absolute; left: -4px; right: -4px; top: 52%; height: 5px; background: var(--black); transform: scaleX(0); transform-origin: left; }
+  .slide.active .q-strike::after { animation: q_strike .4s ease forwards; animation-delay: inherit; }
+  @keyframes q_strike { to { transform: scaleX(1); } }
+  .q-bub { border: 3px solid var(--black); border-radius: 18px 18px 18px 4px; padding: 6px 14px; background: var(--white); line-height: 1.25; }
+  .q-bub.v { background: var(--blue-50); }
+  .q-k { font-size: 25px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--blue); }
+  @keyframes q_on { to { opacity: 1; } } @keyframes q_off { to { opacity: 0; } }
+  .slide.tt { gap: 6px !important; padding-top: 62px !important; padding-bottom: 14px !important; } .tt p, .tt li { line-height: 1.3; } .tt .bul { gap: 2px; }
+  @keyframes q_pulse { 0% { box-shadow: 0 0 0 0 rgba(0,87,184,.55); } 100% { box-shadow: 0 0 0 26px rgba(0,87,184,0); } }
+
+  .blinks { display: flex; flex-wrap: wrap; gap: 12px; margin-right: 104px; }
+  .blink { display: inline-flex; align-items: center; padding: 6px 16px; border: 3px solid #000; border-radius: 999px; background: #E8F3FA; color: #000; font-weight: 700; font-size: 25px; text-decoration: none; box-shadow: 0 4px 0 #0057B8; }
+  .blink:hover { background: #0057B8; color: #FFF; }
+
+  .slide b { font-weight: 700; }
+  .stmt b { color: #0057B8; }
+  .tag { align-self: flex-start; font-size: 25px; font-weight: 700; padding: 2px 14px; border-radius: 999px; border: 2.5px solid #000; background: #E8F3FA; margin-right: 104px; }
+  .title-card { font-size: 32px; }
+  .lab { display: inline-block; font-weight: 800; padding: 0 10px; border: 2.5px solid #000; border-radius: 999px; background: #E8F3FA; line-height: 1.3; }
+  .lab.ai { background: #0057B8; color: #FFF; }
+  .slide.col { gap: 12px; }
+  .sh { margin-right: 104px; } .sh h3 { flex: 1; min-width: 0; font-size: 32px; }
+  .sh .lbh { flex: none; font-size: 25px; font-weight: 800; padding: 2px 12px; border: 2.5px solid #000; border-radius: 999px; background: #E8F3FA; white-space: nowrap; }
+  .sh .lbh.ai { background: #0057B8; color: #FFF; }
+  .sh .pt { flex: none; font-size: 25px; font-weight: 700; color: #0057B8; border: 2.5px solid #0057B8; border-radius: 999px; padding: 0 12px; white-space: nowrap; }
+  .bul li { line-height: 1.3; }
+  .soon { display: flex; align-items: center; gap: 10px; padding: 6px 16px; border: 3px dashed #000; border-radius: 14px; background: #FFF; font-family: 'DM Serif Text', serif; font-size: 26px; line-height: 1.1; }
+  .soon .k { font-family: 'Inter', sans-serif; font-size: 25px; font-weight: 800; color: #0057B8; }
+  .rows { display: flex; flex-direction: column; gap: 10px; margin-right: 104px; }
+  /* sideways post log (posts across, fields down), as in W17 */
+  .lg { border-collapse: separate; border-spacing: 0; width: 100%; table-layout: fixed; }
+  .lg th, .lg td { border: 2px solid #000; padding: 2px 7px; font-size: 25px; line-height: 1.16; text-align: left; vertical-align: top; overflow-wrap: normal; hyphens: none; }
+  .lg th { background: #E8F3FA; width: 196px; } .lg th.pn { width: auto; text-align: center; font-family: 'DM Serif Text', serif; font-weight: 400; font-size: 28px; }
+  .lg td.r { text-align: right; } .lg td.top { background: #0057B8; color: #FFF; font-weight: 800; }
+  .lgset { display: flex; flex-direction: column; gap: 8px; }
+  .lgtop { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .lgset .lgp { display: none; } .lgset .lgp.on { display: block; }
+  .lgtg { display: flex; gap: 8px; }
+  .lgt { font: inherit; font-size: 16px; font-weight: 700; padding: 6px 14px; border-radius: 999px; border: 2px solid #000; background: #FFF; cursor: pointer; }
+  .lgt[aria-pressed="true"] { background: #000; color: #FFF; }
+  .lgpop { position: absolute; left: 24px; right: 24px; top: 64px; bottom: 76px; display: flex !important; flex-direction: column; gap: 8px; padding: 12px 16px; border: 3px solid #000 !important; border-radius: 16px; background: #FFF; box-shadow: 0 10px 30px rgba(0,0,0,.22); z-index: 9; overflow: hidden; }
+  .help .hbtn.lgb { margin-left: auto; }
+  /* verdict cards */
+  .vc { position: relative; display: grid; grid-template-columns: 150px 1fr; gap: 4px 14px; align-items: start; border: 3px solid #000; border-radius: 14px; padding: 14px 14px 6px; background: #FFF; box-shadow: 5px 5px 0 #8DC8E8; }
+  .vc .pn { font-family: 'DM Serif Text', serif; font-size: 28px; line-height: 1.15; }
+  .vc .bd p { font-size: 25px; line-height: 1.22; } .vc .k { font-weight: 800; color: #0057B8; }
+  .vc .vd { position: absolute; right: 14px; top: -18px; font-size: 25px; font-weight: 800; padding: 2px 10px; border: 3px solid #000; border-radius: 10px; background: #E8F3FA; white-space: nowrap; transform: rotate(-4deg); }
+  .vc .vd.ok { background: #0057B8; color: #FFF; }
+
+  .qtag { align-self: flex-start; font-size: 25px; font-weight: 700; padding: 2px 14px; border-radius: 999px; border: 2.5px solid #000; background: #E8F3FA; }
+  .bq { border-left: 8px solid #0057B8; padding: 4px 0 4px 20px; margin-right: 104px; font-family: 'DM Serif Text', serif; font-size: 30px; line-height: 1.22; }
+  .bq i { font-style: italic; }
+  .who { font-size: 25px; margin-right: 104px; }
+  .vcap { font-size: 25px; line-height: 1.3; margin-right: 104px; }
+  .vcap i { font-style: italic; }
+
+  .stk { text-decoration: line-through; text-decoration-thickness: 4px; text-decoration-color: #000; }
+  .crd { padding: 10px 16px; border: 3px solid #000; border-radius: 14px; background: #FFF; line-height: 1.28; }
+  .crd.hi { background: #E8F3FA; box-shadow: 6px 6px 0 #0057B8; }
+  .k25 { font-size: 25px; font-weight: 800; color: #0057B8; }
+  .fl { display: flex; flex-direction: column; gap: 12px; }
+  .fl > p, .fl > .tag, .fl > .stmt, .fl > .title-card, .fl > .bq { margin-right: 104px; }
+  .up { opacity: 0; } .slide.active .up { animation: p_up .45s ease forwards; animation-delay: inherit; }
+  .pp { opacity: 0; } .slide.active .pp { animation: p_pop .45s cubic-bezier(.3,1.6,.5,1) forwards; animation-delay: inherit; }
+  /* a page of gray bars */
+  .pg { position: relative; display: flex; flex-direction: column; gap: 9px; padding: 16px 16px; border: 4px solid #000; border-radius: 10px; background: #FFF; }
+  .pg i { display: block; height: 14px; border-radius: 7px; background: #E4E4E4; }
+  .pg i.h { height: 10px; width: 40%; background: #8DC8E8; }
+
+  .slide .sh { flex-wrap: wrap; row-gap: 6px; margin-right: 104px; } .slide .sh h3 { flex: 1 1 340px; font-size: 28px; } .slide .sh .n { min-width: 52px; height: 52px; font-size: 28px; }
+  .slide.col { gap: 10px; }
+  .slide.col > p, .slide.col > .tag, .slide.col > .bq { margin-right: 104px; } .slide.col > p { line-height: 1.3; }
+  .bul { margin-right: 104px; display: flex; flex-direction: column; gap: 4px; padding-left: 28px; }
+  .bul li { line-height: 1.26; }
+  /* s1 opener: five hand cranks, one motor */
+  .wd-o { display: flex; flex-direction: column; gap: 7px; padding-bottom: 20px; }
+  .wd-hd, .wd-rw { display: grid; grid-template-columns: 200px 1fr 156px 46px; gap: 8px; align-items: center; margin-right: 104px; }
+  .wd-hd span { font-size: 25px; font-weight: 800; color: #0057B8; }
+  .wd-rw { position: relative; padding: 4px 10px; border: 3px solid #000; border-radius: 12px; background: #FFF; opacity: 0; }
+  .wd-o.active .wd-rw { animation: p_up .4s ease forwards; animation-delay: inherit; }
+  .wd-rw b { font-family: 'DM Serif Text', serif; font-weight: 400; font-size: 25px; line-height: 1.08; }
+  .wd-rw > * { line-height: 1.1; } .wd-hd span { line-height: 1.1; }
+  .wd-rw .pt { line-height: 1.1; font-weight: 700; }
+  .wd-rw .wh { font-weight: 700; line-height: 1.1; white-space: nowrap; }
+  .wd-rw .cr { display: flex; justify-content: center; }
+  .wd-o.active .wd-rw .cr svg { animation: wd_turn 1.6s linear infinite; animation-delay: inherit; }
+  @keyframes wd_turn { to { transform: rotate(360deg); } }
+  .wd-rw.ai { background: #E8F3FA; border-color: #0057B8; box-shadow: 0 0 0 3px #0057B8; }
+  .wd-o.active .wd-rw.ai .cr svg { animation: wd_turn .45s linear infinite; animation-delay: inherit; }
+  .wd-feed { position: relative; height: 52px; margin-right: 104px; }
+  .wd-feed .sh2 { position: absolute; top: 6px; display: flex; align-items: center; gap: 8px; padding: 4px 12px; border: 3px solid #000; border-radius: 10px; background: #FFF; font-weight: 800; opacity: 0; }
+  .wd-feed .sh2.ok { left: 0; background: #0057B8; color: #FFF; }
+  .wd-o.active .wd-feed .sh2.ok { animation: wd_in 1.4s cubic-bezier(.5,0,.4,1) 3.0s forwards; }
+  @keyframes wd_in { 0% { opacity: 0; transform: translateX(-30px); } 20% { opacity: 1; transform: none; } 70% { opacity: 1; transform: translateX(180px) translateY(-40px) scale(.7); } 100% { opacity: 0; transform: translateX(220px) translateY(-90px) scale(.3); } }
+  .wd-feed .sh2.no { right: 0; }
+  .wd-o.active .wd-feed .sh2.no { animation: wd_by 1.8s ease forwards; animation-delay: inherit; }
+  @keyframes wd_by { 0% { opacity: 0; transform: translateX(40px); } 30% { opacity: 1; transform: none; } 55% { opacity: 1; transform: translateX(-70px) rotate(-4deg); } 70% { opacity: 1; transform: translateX(-30px) rotate(6deg); } 100% { opacity: 0; transform: translateX(80px) rotate(10deg); } }
+  /* s2 illustrative */
+  .wd-il { justify-content: center; gap: 22px; }
+  .wd-il .cav { margin-right: 104px; padding: 14px 18px; border: 4px solid #000; border-radius: 16px; background: #E8F3FA; box-shadow: 8px 8px 0 #0057B8; line-height: 1.32; }
+  /* s3 hub */
+  .wd-hub { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin-right: 104px; }
+  .wd-hub span { display: grid; grid-template-columns: 46px 1fr; gap: 10px; align-items: start; padding: 8px 12px; border: 3px solid #000; border-radius: 14px; background: #FFF; line-height: 1.2; opacity: 0; }
+  .wd-hub span em { font-style: normal; font-size: 30px; line-height: 1; }
+  .wd-hub span.ai { background: #E8F3FA; border-color: #0057B8; }
+  .slide.active .wd-hub span { animation: p_up .4s ease forwards; animation-delay: inherit; }
+  /* 1️⃣ the not-yet Part F */
+  .wd-pf { display: flex; flex-direction: column; gap: 8px; margin-right: 104px; }
+  .wd-ch { display: flex; flex-wrap: wrap; gap: 6px; }
+  .wd-ch span { display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border: 3px solid #000; border-radius: 999px; background: #FFF; font-weight: 700; transition: all .4s; }
+  .slide.rev .wd-ch span.out { background: #E4E4E4; border-style: dashed; opacity: .55; transform: translateY(6px) scale(.92); }
+  .slide.rev .wd-ch span.in { background: #0057B8; color: #FFF; box-shadow: 0 0 0 4px #8DC8E8; }
+  .slide.rev .wd-ch span.maybe { border-style: dashed; border-color: #0057B8; background: #E8F3FA; }
+  .wd-mr { display: grid; grid-template-columns: 1fr 1fr .62fr 1.38fr; border: 3px solid #000; border-radius: 12px; overflow: hidden; }
+  .wd-mr span { padding: 1px 8px; border-right: 2.5px solid #000; line-height: 1.1; min-height: 30px; }
+  .wd-mr span:nth-child(4n) { border-right: 0; } .wd-mr span.h { background: #E8F3FA; font-weight: 800; border-bottom: 2.5px solid #000; }
+  .wd-why { display: flex; gap: 10px; align-items: baseline; }
+  /* 3️⃣ the paste walkthrough (replaces paste-parts-a-to-g) */
+  .wd-pw { display: grid; grid-template-columns: 1fr 44px 1fr; gap: 6px; align-items: start; margin-right: 104px; }
+  .wd-pw .k25 { line-height: 1.12; }
+  .wd-dc { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 4px solid #000; border-radius: 10px; background: #FFF; }
+  .wd-dc .r { position: relative; z-index: 1; padding: 0 6px; font-weight: 700; line-height: 1.15; font-size: 25px; }
+  .wd-dc .r.g { color: #000; opacity: .45; }
+  .wd-dc .bars { display: flex; flex-direction: column; gap: 5px; padding: 2px 6px; position: relative; z-index: 1; } .wd-dc .bars i { height: 9px; border-radius: 5px; background: #000; opacity: .25; }
+  .wd-dc .skip { position: absolute; left: 4px; right: 4px; top: 4px; height: var(--sk); border: 3px dashed #000; border-radius: 8px; background: rgba(228,228,228,.6); z-index: 2; opacity: 0; }
+  .slide.active .wd-dc .skip { animation: p_fade .3s ease 1.0s forwards; }
+  .wd-dc .skip b { position: absolute; right: -6px; top: -16px; padding: 0 10px; border: 3px solid #000; border-radius: 999px; background: #FFF; font-size: 25px; transform: rotate(4deg); }
+  .wd-dc .hl { position: absolute; left: 4px; right: 4px; top: var(--ht); height: 0; border-radius: 6px; background: #8DC8E8; z-index: 0; }
+  .slide.active .wd-dc .hl { animation: wd_hl 1.2s ease 1.6s forwards; }
+  @keyframes wd_hl { to { height: var(--hh); } }
+  .wd-pw .mid { align-self: center; } .wd-pw .mid path { stroke-dasharray: 60; stroke-dashoffset: 60; } .slide.active .wd-pw .mid path { animation: p_draw .4s ease 2.9s forwards; }
+  .wd-cb { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 4px solid #000; border-radius: 16px; background: #FFF; }
+  .wd-cb .pb { padding: 4px 8px; border: 2.5px solid #000; border-radius: 10px; background: #E8F3FA; opacity: 0; } .slide.active .wd-cb .pb { animation: p_up .4s ease 3.2s forwards; }
+  .wd-cb .pb i, .wd-cb .nb i { display: block; height: 8px; margin: 4px 0; border-radius: 4px; background: #0057B8; opacity: .6; }
+  .wd-cb .nb { padding: 2px 8px; opacity: 0; } .slide.active .wd-cb .nb { animation: p_up .4s ease 3.7s forwards; } .wd-cb .nb i { background: #000; opacity: .25; }
+  .wd-cb .sd { align-self: flex-end; padding: 2px 14px; border: 3px solid #000; border-radius: 999px; background: #E4E4E4; font-weight: 800; }
+  .slide.active .wd-cb .sd { animation: wd_send .5s ease 4.3s forwards; }
+  @keyframes wd_send { to { background: #0057B8; color: #FFF; box-shadow: 0 0 0 5px #8DC8E8; } }
+  /* 3️⃣ the never list + sieve */
+  .wd-nv { display: flex; flex-direction: column; gap: 6px; margin-right: 104px; padding: 8px 14px; border: 4px solid #000; border-radius: 14px; background: #FFF; }
+  .wd-nv b.t { font-weight: 800; }
+  .wd-nv li { list-style: none; display: grid; grid-template-columns: 34px 1fr; gap: 8px; line-height: 1.22; }
+  .wd-nv li .x { font-weight: 800; color: #0057B8; font-size: 25px; }
+  .wd-sv { position: relative; height: 150px; margin-right: 104px; }
+  .wd-sv .net { position: absolute; left: 50%; top: 70px; width: 260px; height: 14px; margin-left: -130px; border-radius: 7px; background: repeating-linear-gradient(90deg, #000 0 6px, #FFF 6px 22px); border: 3px solid #000; }
+  .wd-sv .gap { position: absolute; left: 50%; top: 66px; width: 54px; height: 22px; margin-left: -27px; background: #FFF; border-left: 3px solid #000; border-right: 3px solid #000; }
+  .wd-sv .it { position: absolute; top: 0; opacity: 0; }
+  .wd-sv .it.blk { } .slide.active .wd-sv .it.blk { animation: wd_blk 1.1s cubic-bezier(.5,0,.6,1) forwards; animation-delay: inherit; }
+  @keyframes wd_blk { 0% { opacity: 1; transform: translateY(-20px); } 55% { opacity: 1; transform: translateY(20px); } 75% { opacity: 1; transform: translateY(6px) rotate(-12deg); } 100% { opacity: .5; transform: translateY(14px) rotate(-18deg); } }
+  .slide.active .wd-sv .it.go { animation: wd_go 1.4s cubic-bezier(.5,0,.6,1) forwards; animation-delay: inherit; }
+  @keyframes wd_go { 0% { opacity: 1; transform: translateY(-20px); } 60% { opacity: 1; transform: translateY(36px) scale(.85); } 100% { opacity: 1; transform: translateY(96px) scale(.85); } }
+  .wd-sv .ch { position: absolute; left: 50%; bottom: -6px; margin-left: 70px; }
+  /* 3️⃣ A–E sort */
+  .wd-ae { display: flex; flex-direction: column; gap: 5px; margin-right: 104px; }
+  .wd-ae .cd { display: grid; grid-template-columns: 34px 1fr auto auto; align-items: center; gap: 10px; padding: 2px 10px; border: 3px solid #000; border-radius: 12px; background: #FFF; line-height: 1.15; opacity: 0; }
+  .slide.active .wd-ae .cd { animation: p_up .4s ease forwards; animation-delay: inherit; }
+  .wd-ae .cd b { font-family: 'DM Serif Text', serif; font-weight: 400; font-size: 28px; }
+  .wd-ae .tg { font: inherit; font-size: 25px; font-weight: 800; min-width: 74px; padding: 0 10px; border: 3px solid #000; border-radius: 999px; background: #E8F3FA; cursor: pointer; }
+  .wd-ae .tg[data-v="In"] { background: #0057B8; color: #FFF; } .wd-ae .tg[data-v="Out"] { background: #E4E4E4; }
+  .wd-ae .a { display: none; line-height: 0; } .slide.rev .wd-ae .a { display: inline-block; animation: p_stamp .4s ease forwards; }
+  .slide.rev .wd-ae .cd.x { border-style: dashed; background: #E4E4E4; }
+  /* prompt */
+  .cw-pr { display: flex; flex-direction: column; gap: 8px; }
+  .cw-pr .bubble { font-style: normal; font-size: 25px; line-height: 1.2; margin-right: 0; padding: 4px 12px; }
+  .slide.wd-ps { padding-top: 62px; gap: 6px !important; }
+  .slide .sh .hbtn.copy { margin-left: auto; flex: none; }
+  .cw-pr .cb { font-size: 25px; font-style: italic; line-height: 1.22; margin-right: 104px; }
+  .cw-nb { display: flex; flex-direction: column; gap: 8px; margin-right: 104px; }
+  .cw-nb li { list-style: none; display: grid; grid-template-columns: 46px 1fr; gap: 12px; align-items: start; line-height: 1.26; opacity: 0; }
+  .cw-nb li i { display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; border: 3px solid #000; border-radius: 50%; background: #E8F3FA; font-family: 'DM Serif Text', serif; font-style: normal; font-size: 25px; }
+  .slide.active .cw-nb li { animation: p_up .4s ease forwards; animation-delay: inherit; }
+  /* 4️⃣ three edits card (replaces p2-three-edits) */
+  .wd-te { display: flex; flex-direction: column; gap: 0; margin-right: 104px; border: 4px solid #000; border-radius: 16px; background: #FFF; overflow: hidden; box-shadow: 7px 7px 0 #8DC8E8; }
+  .wd-te .rw { display: grid; grid-template-columns: 50px 150px 1fr; gap: 10px; align-items: center; padding: 5px 12px; border-bottom: 2.5px solid #000; line-height: 1.16; opacity: 0; }
+  .slide.active .wd-te .rw { animation: p_up .4s ease forwards; animation-delay: inherit; }
+  .wd-te .rw b { font-family: 'DM Serif Text', serif; font-weight: 400; font-size: 28px; }
+  .wd-te .rw .ak { display: block; font-style: italic; color: #0057B8; font-weight: 700; }
+  .wd-te .bar { padding: 4px 12px; background: #0057B8; color: #FFF; font-weight: 700; opacity: 0; } .slide.active .wd-te .bar { animation: p_fade .4s ease 2.6s forwards; }
+  /* 4️⃣ AI lines */
+  .wd-ai { display: flex; flex-direction: column; gap: 6px; margin-right: 104px; }
+  .wd-ai .cd { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 4px 12px; border: 3px solid #000; border-radius: 12px; background: #FFF; line-height: 1.18; opacity: 0; }
+  .slide.active .wd-ai .cd { animation: p_up .4s ease forwards; animation-delay: inherit; }
+  .wd-ai .q { padding: 0 12px; border: 3px solid #000; border-radius: 999px; background: #E8F3FA; font-weight: 800; }
+  .wd-ai .a { display: none; padding: 0 10px; border: 3px solid #000; border-radius: 10px; background: #0057B8; color: #FFF; font-weight: 800; transform: rotate(-4deg); }
+  .slide.rev .wd-ai .q { display: none; } .slide.rev .wd-ai .a { display: inline-block; animation: p_stamp .4s ease forwards; }
+  .wd-lab { gap: 6px !important; padding-top: 60px !important; padding-bottom: 22px !important; } .wd-lab > p { line-height: 1.22 !important; }
+  /* video slide with its step header */
+  .vslide .sh { margin-right: 104px; }
+  /* 5️⃣ check in */
+  .wd-ci { display: flex; flex-direction: column; gap: 6px; margin-right: 104px; }
+  .wd-ci .crd { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: center; padding: 4px 12px; opacity: 0; line-height: 1.2; } .slide.active .wd-ci .crd { animation: p_up .4s ease forwards; animation-delay: inherit; }
+  .wd-bq { margin-right: 104px; padding: 6px 14px; border: 3px solid #000; border-radius: 18px 18px 18px 4px; background: #FFF; font-family: 'DM Serif Text', serif; font-size: 28px; line-height: 1.22; }
+  .wd-bq i { font-style: italic; }
+  .pop { line-height: 1.24 !important; }
+  .wd-o.active .wd-rw .cr .cw svg { animation: wd_turn 1.6s linear infinite; } .wd-o.active .wd-rw.ai .cr .cw svg { animation-duration: .45s; }
+  #st5, #ok5, #st4b, #ok4b, #ok3, #st3, #ok1, #st1, #ok4a { right: 0; }
+  #ok1 { line-height: 1.16 !important; padding: 8px 12px; }
+  .wd-p1 .help { position: static; } .wd-p1 .pop { left: 24px; right: 24px; top: 62px; bottom: auto; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important; transition-delay: 0s !important; }
+  }
+</style>
+</head>
+<body>
+<div class="canvas" id="canvas">
+
+  <div class="topbar">
+    <div class="topleft">
+      <button class="back hidden" id="back" type="button" aria-label="Previous slide">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="dots" id="dots" aria-hidden="true"></div>
+    </div>
+    <div class="topright">
+      <button class="restart" id="restart" type="button">↺ Start over</button>
+    </div>
+  </div>
+<section class="slide wd-o active" aria-live="polite" data-hand="4800"><div class="wd-hd auto"><span>Step</span><span>Template part</span><span>Who does it</span><span></span></div><div class="wd-rw" style="animation-delay:0.30s"><b>1️⃣ Channels and measures</b><span class="pt">Part F</span><span class="wh">✋ By hand</span><span class="cr"><span class="cw" style="animation-delay:0.60s"><svg viewBox="0 0 60 60" style="height:40px;width:40px" aria-hidden="true"><circle cx="30" cy="30" r="20" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="30" cy="30" r="5" fill="#000"/><path d="M30 30 L48 14" stroke="#000" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="12" r="6" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span></span></div><div class="wd-rw" style="animation-delay:0.60s"><b>2️⃣ The critique</b><span class="pt">Part G</span><span class="wh">✋ By hand</span><span class="cr"><span class="cw" style="animation-delay:0.90s"><svg viewBox="0 0 60 60" style="height:40px;width:40px" aria-hidden="true"><circle cx="30" cy="30" r="20" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="30" cy="30" r="5" fill="#000"/><path d="M30 30 L48 14" stroke="#000" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="12" r="6" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span></span></div><div class="wd-rw ai" style="animation-delay:0.90s"><b>3️⃣ First draft</b><span class="pt">Part H</span><span class="wh">🤖 With AI</span><span class="cr"><span class="cw" style="animation-delay:1.20s"><svg viewBox="0 0 60 60" style="height:40px;width:40px" aria-hidden="true"><path d="M26 4 h8 l2 8 l6 3 l7-4 l6 6 l-4 7 l3 6 l8 2 v8 l-8 2 l-3 6 l4 7 l-6 6 l-7-4 l-6 3 l-2 8 h-8 l-2-8 l-6-3 l-7 4 l-6-6 l4-7 l-3-6 l-8-2 v-8 l8-2 l3-6 l-4-7 l6-6 l7 4 l6-3 z" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="30" cy="30" r="9" fill="#FFF" stroke="#000" stroke-width="3"/></svg></span></span></div><div class="wd-rw" style="animation-delay:1.20s"><b>4️⃣ Edit</b><span class="pt">The One-Page Strategy · Part H</span><span class="wh">✋ By hand</span><span class="cr"><span class="cw" style="animation-delay:1.50s"><svg viewBox="0 0 60 60" style="height:40px;width:40px" aria-hidden="true"><circle cx="30" cy="30" r="20" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="30" cy="30" r="5" fill="#000"/><path d="M30 30 L48 14" stroke="#000" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="12" r="6" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span></span></div><div class="wd-rw" style="animation-delay:1.50s"><b>5️⃣ Check in</b><span class="pt">Part H</span><span class="wh">✋ By hand</span><span class="cr"><span class="cw" style="animation-delay:1.80s"><svg viewBox="0 0 60 60" style="height:40px;width:40px" aria-hidden="true"><circle cx="30" cy="30" r="20" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="30" cy="30" r="5" fill="#000"/><path d="M30 30 L48 14" stroke="#000" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="12" r="6" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span></span></div><div class="wd-feed" aria-hidden="false"><span class="sh2 ok"><svg viewBox="0 0 60 60" style="height:30px;width:30px" aria-hidden="true"><rect x="17" y="4" width="38" height="32" rx="4" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="11" y="12" width="38" height="32" rx="4" fill="#E8F3FA" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="5" y="20" width="38" height="35" rx="4" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M10 49 L19 38 L26 45 L31 40 L38 49 Z" fill="#0057B8" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/></svg>Parts A–G</span><span class="sh2 no" style="animation-delay:2.00s"><svg viewBox="0 0 60 60" style="height:30px;width:30px" aria-hidden="true"><path d="M10 4 H40 L52 16 V56 H10 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M40 4 V16 H52" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M18 26 H44 M18 35 H44 M18 44 H34" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>The campaign overview</span><span class="sh2 no" style="animation-delay:2.50s"><svg viewBox="0 0 60 60" style="height:30px;width:30px" aria-hidden="true"><path d="M5 14 H24 L29 20 H55 V50 H5 Z" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M5 24 H55" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>the brand guidelines</span><span class="sh2 no" style="animation-delay:3.00s"><svg viewBox="0 0 60 60" style="height:30px;width:30px" aria-hidden="true"><path d="M10 4 H40 L52 16 V56 H10 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M40 4 V16 H52" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M18 26 H44 M18 35 H44 M18 44 H34" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>your Discovery Report</span></div></section><section class="slide wd-il fl" data-hand="3000"><p class="cav auto">📌 <b>Illustrative data:</b> every step uses Habitat for Humanity Brazil, continuing the examples you've seen so far: goal <b>Convert to action</b>, audience <b>donors</b>, persona <b>Carla</b>. The channels, measures, AI lines, mentor replies and every number are made up for practice. They are not Habitat's real numbers or plans.</p><div style="display:flex;justify-content:center;margin-right:104px" class="auto d2" aria-hidden="true"><svg class="" viewBox="0 0 60 80" style="height:110px;width:auto" aria-hidden="true"><circle cx="30" cy="20" r="14" fill="#FFF" stroke="#000" stroke-width="4"/><path d="M6 78 q0-30 24-30 q24 0 24 30 z" fill="#FFF" stroke="#000" stroke-width="4" stroke-linejoin="round"/></svg></div></section><section class="slide wd-hb fl" data-hand="2800"><div class="wd-hub"><span class="" style="animation-delay:0.4s"><em>1️⃣</em>Choose 2–3 channels; write each measure's baseline and a question for the client</span><span class="" style="animation-delay:0.7s"><em>2️⃣</em>Say what your strategy does with every critique point</span><span class="ai" style="animation-delay:1.0s"><em>3️⃣</em>AI turns your typed Parts A–G into one page</span><span class="" style="animation-delay:1.3s"><em>4️⃣</em>Edit the draft for judgment, accuracy and voice; write what has to be true</span><span class="" style="animation-delay:1.6s"><em>5️⃣</em>Show it to a mentor, then revise</span></div></section><section class="slide col" data-hand="3200"><div class="sh auto"><span class="n">1️⃣</span><h3>Choose Channels and Measures by Hand</h3><span class="pt">1 of 2</span></div><p class="auto d1"><span class="lab">✋ By hand.</span> In Part F, choose 2–3 channels, each written as <b>account · platform</b>, with a reason tied to your goal <i>and</i> your persona, and the evidence from your Discovery Report.</p><p class="auto d2">Then, for each measure, write:</p><ul class="bul auto d3"><li><b>what you'd measure:</b> something your goal wants people to do;</li><li><b>its public baseline today:</b> from Section 1, or "can't see";</li><li><b>Target:</b> always "Set by the client team";</li><li><b>a question for the client team:</b> the one number they'd need to set a realistic target.</li></ul></section><section class="slide col wd-lab wd-p1" data-hand="3400"><div class="sh auto"><span class="n">1️⃣</span><span class="pt">2 of 2</span><span class="lbh">✋ By hand</span></div><p class="auto d1"><b>Practice:</b> someone wrote this Part F for Habitat Brazil. Cut it to 2–3 channels using the three questions, and fix the measure.</p><span class="tag auto d1">📌 <i>Illustrative data: made up for this example.</i></span><div class="wd-pf auto d2"><div class="wd-ch"><span class="in">Instagram</span><span class="maybe">Facebook</span><span class="out">TikTok</span><span class="out">YouTube</span><span class="out">LinkedIn</span></div><div class="wd-why"><span class="k25">Why it fits my goal and audience</span><span>To reach as many people as possible</span></div><div class="wd-mr"><span class="h">What I'd measure</span><span class="h">Public baseline today</span><span class="h">Target</span><span class="h">Question for the client team</span><span>Followers</span><span></span><span><span class="stk">+10,000</span></span><span></span></div></div><div class="spacer"></div><div class="help auto d3"><button class="hbtn" type="button" aria-expanded="false" data-pop="ok1">✅ Am I on track?</button><button class="hbtn" type="button" aria-expanded="false" data-pop="st1">😵‍💫 Stuck?</button><div class="pop check" id="ok1"><span class="ic">✅</span><span><b>You're on track if:</b><br>• <b>Brazil · Instagram (Reels)</b> is in. Carla spends time there, story Reels are where Brazil gets its best response (median 1.85% vs 0.54% for photos), and its appeals are its weakest posts (0.26%, #4 and #10). The gap is right there.<br>• <b>Brazil · YouTube</b> is out. It's stalled: 212 days since its last post. Bringing it back is a different campaign.<br>• <b>TikTok and LinkedIn</b> are out. Nothing in the report, or in Carla's row, points to them.<br>• <b>Facebook is a closer call.</b> Carla sees the same posts there. You'll see how the finished example handles it in the task.<br>• Your measure row reads something like: <i>public engagement rate on appeal posts, Brazil Instagram · 0.26% · Set by the client team · "How many gifts do Brazil's Instagram appeals bring in today?"</i></span></div><div class="pop stuck" id="st1"><span class="ic">😵‍💫</span><span><b>Troubleshoot:</b><br>• <b>Kept "Followers"?</b> Convert to action wants people to give. New followers who don't give don't move the goal: that's a vanity metric.<br>• <b>Kept <span class="stk">"+10,000,"</span> or wrote your own number?</b> That's the mistake this row was written to show. Nobody outside Habitat can see what's realistic. Write "Set by the client team," and turn the number you had in mind into your question.<br>• <b>Chose Instagram because its rate beats Facebook's?</b> Rates only compare within one channel. Choose it for Carla, the goal and what works <i>on</i> Instagram.</span></div></div></section><section class="slide col" data-hand="3000"><div class="sh auto"><span class="n">2️⃣</span><h3>Answer Every Critique Point</h3><span class="pt">1 of 3</span></div><p class="auto d1"><span class="lab">✋ By hand.</span> 📌 <b>For those who don't remember:</b> your Discovery Report's Part H sorted your critique of World Wish Month into <b>Keep, Change and Add</b> points, each with evidence, and put one <b>Do this first</b> under the table.</p><div class="auto d2" style="display:flex;gap:10px;margin-right:104px" aria-hidden="true"><span class=crd>Keep</span><span class=crd>Change</span><span class=crd>Add</span><span class="crd hi">Do this first</span></div></section><section class="slide col" data-hand="3200"><div class="sh auto"><span class="n">2️⃣</span><h3>Answer Every Critique Point</h3><span class="pt">2 of 3</span><span class="lbh">✋ By hand</span></div><p class="auto d1">In Part G, take <b>every</b> one of those points, and the Do this first, and say what your strategy does about it. <b>A strategy doesn't have to act on every point, but it has to say why it doesn't.</b> So each row says one of:</p><ul class="bul auto d2"><li><b>acting on it:</b> what the strategy does;</li><li><b>setting it aside:</b> why it doesn't fit this goal;</li><li><b>nothing to act on:</b> you dropped it in your critique.</li></ul></section><section class="slide col" data-hand="3000"><div class="sh auto"><span class="n">2️⃣</span><span class="pt">3 of 3</span><span class="lbh">✋ By hand</span></div><p class="auto d1"><b>Practice:</b> one of Habitat's critique points reads <i>"Put the sign-up ask on every volunteer post."</i> The new strategy's goal is Convert to action. What does the Part G row say?</p><span class="tag auto d2">📌 <i>Illustrative: the critique point is from the Discovery Report examples' made-up #OneBuildDay critique.</i></span><div class="spacer"></div><div class="help auto d3"><button class="hbtn" type="button" aria-expanded="false" data-pop="ok2">✅ Am I on track?</button><button class="hbtn" type="button" aria-expanded="false" data-pop="st2">😵‍💫 Stuck?</button><div class="pop check" id="ok2"><span class="ic">✅</span><span><b>You're on track if:</b> you <b>set it aside</b>, with why: this campaign asks people to give, so every story post carries the donate ask instead. You didn't just leave the row out.</span></div><div class="pop stuck" id="st2"><span class="ic">😵‍💫</span><span><b>Troubleshoot:</b><br>• <b>Left out a point because it doesn't fit your goal?</b> That's exactly the row that needs a line. The client will read your critique and your strategy side by side.<br>• <b>Wrote "N/A"?</b> Add the reason, in one line.</span></div></div></section><section class="slide col" data-hand="3600"><div class="sh auto"><span class="n">3️⃣</span><h3>Get AI's First Draft From Parts A–G Only</h3><span class="pt">1 of 5</span></div><p class="auto d1"><span class="lab ai">🤖 With AI.</span> A <b>first draft</b> is the rough version you'll edit, not the version anyone else reads. AI writes it from your notes, so the draft can only be as good as what you've typed.</p><p class="auto d2">Do it exactly like this:</p><ul class="cw-nb"><li style="animation-delay:1.40s"><i>1</i><span><b>Open a new chat</b> in your AI assistant.</span></li><li style="animation-delay:1.85s"><i>2</i><span><b>Copy the prompt below</b> and paste it in. Don't send it yet.</span></li><li style="animation-delay:2.30s"><i>3</i><span><b>In your Campaign Strategy doc, copy from the heading "Part A · Your Goal" to the end of Part G</b>, and paste it under the prompt. Then send.</span></li></ul></section><section class="slide col wd-ps" data-hand="3000"><div class="sh auto"><span class="n">3️⃣</span><span class="pt">2 of 5</span><span class="lbh ai">🤖 With AI</span><button class="hbtn copy" type="button" aria-pressed="false" data-copy="pr23">⧉ Copy prompt</button></div><div class="cw-pr"><div class="auto d1"><div class="bubble" id="pr23">Below are my working notes for a nonprofit campaign strategy, Parts A to G. Turn them into a one-page strategy under these headings: Campaign goal; Who it's for; Key messages (core message, proof points, call to action); Channels; Success measures; How this answers the critique; What has to be true for this to work. Use only what I've pasted, and don't search the web. Don't add, change or invent any decision, number or target. If something is missing, write [MISSING]. Keep my core message and my call to action word for word. Leave "What has to be true for this to work" empty: I'll write it. Keep it under 350 words.</div></div><p class="cb auto d2">This asks AI to tidy your own decisions into one page, without adding any new ones.</p></div></section><section class="slide col" data-hand="4800"><div class="sh auto"><span class="n">3️⃣</span><span class="pt">3 of 5</span><span class="lbh ai">🤖 With AI</span></div><p class="auto d1">Skip the top of your doc: it holds your Discovery Report link and the empty One-Page Strategy.</p><div class="wd-pw auto d1"><div style="display:flex;flex-direction:column;gap:4px"><span class="k25">Copy from Part A to the end of Part G</span><div class="wd-dc" style="--sk:66px;--ht:72px;--hh:142px"><span class="skip"><b>skip</b></span><span class="hl"></span><span class="r g">Your Discovery Report</span><span class="r g">The One-Page Strategy</span><span class="r">Part A · Your Goal</span><span class="bars"><i></i><i style="width:80%"></i><i></i></span><span class="r">Part G · How It Answers the Critique</span><span class="r g">Part H</span></div></div><svg class="mid" viewBox="0 0 44 30" aria-hidden="true"><path d="M4 15 H36 M26 5 L38 15 L26 25" fill="none" stroke="#0057B8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><div style="display:flex;flex-direction:column;gap:4px"><span class="k25">Prompt first, then your notes</span><div class="wd-cb"><span class="pb"><i></i><i style="width:70%"></i></span><span class="nb"><i></i><i style="width:85%"></i><i></i></span><span class="sd">Send</span></div></div></div></section><section class="slide col" data-hand="3600"><div class="sh auto"><span class="n">3️⃣</span><span class="pt">4 of 5</span><span class="lbh ai">🤖 With AI</span></div><div class="wd-nv auto d1"><b class="t">What never goes into the chat:</b><ul><li><span class="x">✕</span><span><b>The campaign overview</b> and <b>the brand guidelines.</b></span></li><li><span class="x">✕</span><span><b>Your Discovery Report, or its link.</b> Parts A–G already name the findings AI needs.</span></li><li><span class="x">✕</span><span><b>A real person's name or details.</b> If your Part E has a real reaction, it says "a friend in Lyon," not a name.</span></li></ul></div><div class="wd-sv auto d2" aria-hidden="true"><span class="net"></span><span class="gap"></span><span class="it blk" style="left:8%;animation-delay:1.4s"><svg viewBox="0 0 60 60" style="height:56px;width:56px" aria-hidden="true"><path d="M10 4 H40 L52 16 V56 H10 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M40 4 V16 H52" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M18 26 H44 M18 35 H44 M18 44 H34" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span><span class="it blk" style="left:24%;animation-delay:1.8s"><svg viewBox="0 0 60 60" style="height:56px;width:56px" aria-hidden="true"><path d="M5 14 H24 L29 20 H55 V50 H5 Z" fill="#8DC8E8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M5 24 H55" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span><span class="it go" style="left:calc(50% - 28px);animation-delay:2.4s"><svg viewBox="0 0 60 60" style="height:56px;width:56px" aria-hidden="true"><rect x="17" y="4" width="38" height="32" rx="4" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="11" y="12" width="38" height="32" rx="4" fill="#E8F3FA" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="5" y="20" width="38" height="35" rx="4" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M10 49 L19 38 L26 45 L31 40 L38 49 Z" fill="#0057B8" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/></svg></span><span class="it blk" style="left:68%;animation-delay:2.0s"><svg viewBox="0 0 60 60" style="height:56px;width:56px" aria-hidden="true"><path d="M10 4 H40 L52 16 V56 H10 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M40 4 V16 H52" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M18 26 H44 M18 35 H44 M18 44 H34" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span><span class="ch"><svg viewBox="0 0 60 60" style="height:60px;width:60px" aria-hidden="true"><path d="M30 6 C44 6 55 15 55 27 C55 39 44 48 30 48 C27 48 24 47.5 21 46.5 L8 53 L12 42 C7 38 5 33 5 27 C5 15 16 6 30 6 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="20" cy="27" r="3" fill="#000"/><circle cx="30" cy="27" r="3" fill="#000"/><circle cx="40" cy="27" r="3" fill="#000"/></svg></span></div></section><section class="slide col wd-lab" data-hand="3600"><div class="sh auto"><span class="n">3️⃣</span><span class="pt">5 of 5</span><span class="lbh ai">🤖 With AI</span></div><p class="auto d1"><b>Practice:</b> which of these go into the chat?</p><span class="tag auto d1">📌 <i>Illustrative: made up for this example.</i></span><div class="wd-ae"><div class="cd" style="animation-delay:1.00s"><b>A</b><span>Habitat's Part A–G text, typed by the extern</span><button class="tg colbtn" type="button" data-v="?">?</button><span class="a"><svg viewBox="0 0 60 60" style="height:32px;width:32px" aria-hidden="true"><circle cx="30" cy="30" r="25" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M17 31 L26 40 L44 21" fill="none" stroke="#FFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="cd x" style="animation-delay:1.25s"><b>B</b><span>The "Your Discovery Report" link at the top of the doc</span><button class="tg colbtn" type="button" data-v="?">?</button><span class="a"><svg viewBox="0 0 60 60" style="height:32px;width:32px" aria-hidden="true"><circle cx="30" cy="30" r="25" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 20 L40 40 M40 20 L20 40" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round"/></svg></span></div><div class="cd x" style="animation-delay:1.50s"><b>C</b><span>Notes from the #OneBuildDay campaign overview</span><button class="tg colbtn" type="button" data-v="?">?</button><span class="a"><svg viewBox="0 0 60 60" style="height:32px;width:32px" aria-hidden="true"><circle cx="30" cy="30" r="25" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 20 L40 40 M40 20 L20 40" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round"/></svg></span></div><div class="cd" style="animation-delay:1.75s"><b>D</b><span>Carla's persona table (in Part C)</span><button class="tg colbtn" type="button" data-v="?">?</button><span class="a"><svg viewBox="0 0 60 60" style="height:32px;width:32px" aria-hidden="true"><circle cx="30" cy="30" r="25" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M17 31 L26 40 L44 21" fill="none" stroke="#FFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="cd" style="animation-delay:2.00s"><b>E</b><span>"My aunt in Campinas," in Part E</span><button class="tg colbtn" type="button" data-v="?">?</button><span class="a"><svg viewBox="0 0 60 60" style="height:32px;width:32px" aria-hidden="true"><circle cx="30" cy="30" r="25" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M17 31 L26 40 L44 21" fill="none" stroke="#FFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div></div><div class="spacer"></div><div class="help auto d3"><button class="hbtn" type="button" aria-expanded="false" data-pop="ok3">✅ Am I on track?</button><button class="hbtn" type="button" aria-expanded="false" data-pop="st3">😵‍💫 Stuck?</button><div class="pop check" id="ok3"><span class="ic">✅</span><span><b>You're on track if:</b> <b>A, D and E</b> go in: D and E are already inside Parts A–G, and "my aunt in Campinas" names no one. <b>B and C stay out.</b></span></div><div class="pop stuck" id="st3"><span class="ic">😵‍💫</span><span><b>Troubleshoot:</b><br>• <b>The free plan says your message is too long?</b> Send the prompt first with one extra line: <i>"I'll paste my notes in two messages. Reply only 'ready' until I say 'done.'"</i> Then paste Parts A–D, then Parts E–G followed by <i>"done."</i><br>• <b>AI added a target, a channel or a goal?</b> Reply: <i>"Remove anything that isn't in my notes."</i> Then check again in the next step: that reply doesn't always catch everything.<br>• <b>It's citing websites or facts you didn't give it (Perplexity often does)?</b> Reply: <i>"Use only what I pasted."</i></span></div></div></section><section class="slide col" data-hand="3200"><div class="sh auto"><span class="n">4️⃣</span><h3>Edit for Judgment, Accuracy and Voice</h3><span class="pt">1 of 7</span></div><p class="auto d1"><span class="lab">✋ By hand.</span> Paste AI's draft into <b>The One-Page Strategy</b> at the top of your doc, and edit it until every line traces back to Parts A–G. Every edit is one of three kinds:</p><p class="auto d2">Record at least three edits in Part H, each labeled with its kind. The most common accuracy slip is a <b>target</b>: any number in Success measures you didn't get from the client team.</p><div class="auto d2" style="display:flex;justify-content:center;align-items:flex-end;gap:16px;margin-right:104px" aria-hidden="true"><div class="pg" style="width:150px"><i class="h"></i><i></i><i style="width:80%"></i><i></i><i style="width:66%"></i></div><svg viewBox="0 0 60 60" style="height:80px;width:80px" aria-hidden="true"><path d="M12 48 L40 10 L50 18 L22 56 Z" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M12 48 L22 56 L8 60 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></div></section><section class="slide col" data-hand="3200"><div class="sh auto"><span class="n">4️⃣</span><span class="pt">2 of 7</span><span class="lbh">✋ By hand</span></div><div class="wd-te"><div class="rw" style="animation-delay:1.00s"><svg viewBox="0 0 60 60" style="height:44px;width:44px" aria-hidden="true"><circle cx="30" cy="30" r="25" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M30 12 L37 30 L30 48 L23 30 Z" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="30" cy="30" r="3.5" fill="#FFF" stroke="#000" stroke-width="2"/></svg><b>Judgment</b><span>A choice that isn't yours, or isn't in your notes<span class="ak">"Did I decide this?"</span></span></div><div class="rw" style="animation-delay:1.45s"><svg viewBox="0 0 60 60" style="height:44px;width:44px" aria-hidden="true"><circle cx="25" cy="25" r="17" fill="#E8F3FA" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M38 38 L54 54" stroke="#000" stroke-width="7" stroke-linecap="round"/><path d="M17 28 H33 M17 21 H29" stroke="#000" stroke-width="3" stroke-linecap="round"/></svg><b>Accuracy</b><span>A fact or number that's wrong, made up or stretched<span class="ak">"Can I point to where this comes from?"</span></span></div><div class="rw" style="animation-delay:1.90s"><svg viewBox="0 0 60 60" style="height:44px;width:44px" aria-hidden="true"><path d="M6 8 H54 V40 H28 L15 52 V40 H6 Z" fill="#E8F3FA" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="20" cy="24" r="3.5" fill="#000"/><circle cx="30" cy="24" r="3.5" fill="#000"/><circle cx="40" cy="24" r="3.5" fill="#000"/></svg><b>Voice</b><span>Words that don't sound like the client, or aren't your tested message<span class="ak">"Is this how the client speaks, and is it the line I tested?"</span></span></div><span class="bar">At least 3 edits. Label each one.</span></div></section><section class="slide col wd-lab" data-hand="3400"><div class="sh auto"><span class="n">4️⃣</span><span class="pt">3 of 7</span><span class="lbh">✋ By hand</span></div><p class="auto d1"><b>Practice:</b> AI wrote these three lines in Habitat's draft. Name the kind of edit, and fix each one.</p><span class="tag auto d2">📌 <i>Illustrative: AI lines written for this example, not a real AI run.</i></span><div class="wd-ai"><div class="cd" style="animation-delay:1.20s"><span>1. "Success measures: appeal engagement, gifts through the link, and follower growth to build awareness."</span><span class="q">?</span><span class="a">Judgment</span></div><div class="cd" style="animation-delay:1.50s"><span>2. "Brazil's appeals get the weakest response on every channel."</span><span class="q">?</span><span class="a">Accuracy</span></div><div class="cd" style="animation-delay:1.80s"><span>3. "Call to action: Donate now and change a family's life forever!"</span><span class="q">?</span><span class="a">Voice</span></div></div><div class="spacer"></div><div class="help auto d3"><button class="hbtn" type="button" aria-expanded="false" data-pop="ok4a">✅ Am I on track?</button><div class="pop check" id="ok4a"><span class="ic">✅</span><span><b>You're on track if:</b><br>• <b>1 is judgment.</b> Follower growth is a second goal coming in through the measures, and Habitat's Part A ruled out <i>"Follower-growth posts."</i> Cut it.<br>• <b>2 is accuracy.</b> The report only shows Instagram (0.26%) and Facebook (0.113%, 0.090%), each compared within its own channel. Say exactly that.<br>• <b>3 is voice.</b> It's hype, and it isn't the call to action Carla reacted to. Put back <i>"Give to the next build: link in bio."</i></span></div></div></section><section class="slide col" data-hand="3000"><div class="sh auto"><span class="n">4️⃣</span><span class="pt">4 of 7</span><span class="lbh">✋ By hand</span></div><p class="auto d1">Then write the last line yourself: <b>What has to be true for this to work.</b> Martin, in the same video:</p><p class="bq auto d2"><i>"What would have to be true about ourselves, about the industry, about competition, about customers for this strategy to work?"</i></p></section><section class="slide vslide" data-hand="4000"><div class="sh auto"><span class="n">4️⃣</span><span class="pt">5 of 7</span><span class="lbh">✋ By hand</span></div><p class="vcap auto"><a href="https://www.youtube.com/watch?v=iuYlGRnC7J8&t=466s" target="_blank" rel="noopener">A Plan Is Not a Strategy</a>, Harvard Business Review · starts at 7:46<br><i>Watch to 8:18: lay out the logic.</i></p><div class="vwrap auto d1"><div class="video"><iframe data-src="https://www.youtube.com/embed/iuYlGRnC7J8?start=466&amp;end=498" title="A Plan Is Not a Strategy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div></div></section><section class="slide col" data-hand="3200"><div class="sh auto"><span class="n">4️⃣</span><span class="pt">6 of 7</span><span class="lbh">✋ By hand</span></div><p class="auto d1">You met the feeling behind it in Know How a Campaign Goal Shapes Everything You Make: <i>"You can't prove in advance that your strategy will succeed."</i> So write 2–3 things your strategy depends on that you can't prove yet. Find them in your "my assumption" lines, your mentor questions and your riskiest choice.</p><p class="bq auto d2"><i>"You can't prove in advance that your strategy will succeed."</i></p></section><section class="slide col" data-hand="3200"><div class="sh auto"><span class="n">4️⃣</span><span class="pt">7 of 7</span><span class="lbh">✋ By hand</span></div><p class="auto d1"><b>Practice:</b> Habitat's mentor question 1 was <i>"What's the smallest gift that turns into something a donor can see, like part of a build?"</i> Turn it into one "has to be true" line.</p><div class="spacer"></div><div class="help auto d3"><button class="hbtn" type="button" aria-expanded="false" data-pop="ok4b">✅ Am I on track?</button><button class="hbtn" type="button" aria-expanded="false" data-pop="st4b">😵‍💫 Stuck?</button><div class="pop check" id="ok4b"><span class="ic">✅</span><span><b>You're on track if:</b> your line states a condition, not a hope. For example: <i>"A small gift can be tied to something a donor can see, like part of a build."</i> If the mentor's answer is no, that's the line that tells you to change the strategy.</span></div><div class="pop stuck" id="st4b"><span class="ic">😵‍💫</span><span><b>Troubleshoot:</b><br>• <b>AI's draft looks perfect?</b> Check it line by line against Parts A–G with the three questions. A smooth line you can't trace is the one to look at hardest.<br>• <b>Fewer than three edits?</b> Read it once for voice alone: does every line sound like the client, and is your core message word for word?<br>• <b>The page runs past one page?</b> Cut the reasons. They live in Parts A–G; the one page states the choices.</span></div></div></section><section class="slide col" data-hand="3200"><div class="sh auto"><span class="n">5️⃣</span><h3>Check In, Then Revise</h3><span class="pt">1 of 3</span></div><p class="auto d1"><span class="lab">✋ By hand.</span> Show your One-Page Strategy to a mentor: <b>at your next company meeting, or as a post in the program Slack channel.</b> Post it as soon as you've edited it, so a reply can come while you finish.</p><p class="auto d2">Don't ask <i>"What do you think?"</i> Ask about the line you're least sure of. For example: <i>"Would the team act on my second channel, or cut it?"</i></p></section><section class="slide col" data-hand="3600"><div class="sh auto"><span class="n">5️⃣</span><h3>Check In, Then Revise</h3><span class="pt">2 of 3</span><span class="lbh">✋ By hand</span></div><p class="auto d1">In Part H, write three things:</p><div class="wd-ci"><span class="crd" style="animation-delay:1.00s"><svg viewBox="0 0 60 60" style="height:40px;width:40px" aria-hidden="true"><circle cx="22" cy="22" r="9" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M6 56 q0-22 16-22 q16 0 16 22 z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M36 6 h18 a4 4 0 0 1 4 4 v10 a4 4 0 0 1 -4 4 h-10 l-6 5 v-5 h-2 a4 4 0 0 1 -4 -4 v-10 a4 4 0 0 1 4 -4 z" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><span><b>who you checked in with</b> (a mentor, and where: "a mentor, in the program Slack channel");</span></span><span class="crd" style="animation-delay:1.35s"><svg viewBox="0 0 60 60" style="height:40px;width:40px" aria-hidden="true"><path d="M30 6 C44 6 55 15 55 27 C55 39 44 48 30 48 C27 48 24 47.5 21 46.5 L8 53 L12 42 C7 38 5 33 5 27 C5 15 16 6 30 6 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="20" cy="27" r="3" fill="#000"/><circle cx="30" cy="27" r="3" fill="#000"/><circle cx="40" cy="27" r="3" fill="#000"/></svg><span><b>what they said</b>, in a sentence;</span></span><span class="crd" style="animation-delay:1.70s"><svg viewBox="0 0 60 60" style="height:40px;width:40px" aria-hidden="true"><path d="M12 48 L40 10 L50 18 L22 56 Z" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M12 48 L22 56 L8 60 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><span><b>what you changed</b> in your One-Page Strategy because of it.</span></span></div><p class="auto d4"><b>A check-in that changes nothing doesn't show your judgment was tested.</b> If the answer is "it's fine," ask one sharper question.</p></section><section class="slide col" data-hand="3200"><div class="sh auto"><span class="n">5️⃣</span><span class="pt">3 of 3</span><span class="lbh">✋ By hand</span></div><p class="auto d1"><b>Practice:</b> a mentor replies to Habitat's post: <i>"Looks great, nice work!"</i> Write your follow-up.</p><span class="tag auto d1">📌 <i>Illustrative: a made-up mentor reply.</i></span><p class="wd-bq auto d2"><i>"Looks great, nice work!"</i></p><div class="spacer"></div><div class="help auto d3"><button class="hbtn" type="button" aria-expanded="false" data-pop="ok5">✅ Am I on track?</button><button class="hbtn" type="button" aria-expanded="false" data-pop="st5">😵‍💫 Stuck?</button><div class="pop check" id="ok5"><span class="ic">✅</span><span><b>You're on track if:</b> your follow-up asks for something specific they can answer in a line. For example: <i>"Thanks! If you had to cut one line from it, which would it be?"</i> or <i>"Which line would the Brazil team push back on?"</i></span></div><div class="pop stuck" id="st5"><span class="ic">😵‍💫</span><span><b>Troubleshoot:</b><br>• <b>They answered the sharper question, and you disagree?</b> You don't have to take every note. Write what they said, what you decided and why, and change what you can defend.<br>• <b>Still nothing to change?</b> Ask a second mentor, or put the same question at your next company meeting.<br>• <b>No reply yet when you're ready to submit?</b> Submit anyway. Write <i>"Waiting for a reply"</i> under What they said, and update your doc once they answer.</span></div></div></section>
+  <!-- forward arrow -->
+  <button class="fwd" id="fwd" type="button" aria-label="Next slide">
+    <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12 L19 12 M13 6 L19 12 L13 18" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+
+  <!-- pointing hand cue -->
+  <svg class="hand" id="hand" viewBox="0 0 58 64" aria-hidden="true"><path d="M22 6 c0-3.5 6-3.5 6 0 v22 l2-1 c0-3.5 6-3.5 6 0 v2 c0-3.5 6-3.5 6 0 v3 c0-3.5 6-3.5 6 0 v12 c0 10-6 16-15 16 h-5 c-6 0-9-3-12-8 l-8-13 c-2-3 2-6 5-3 l6 6 z" fill="#FFFFFF" stroke="#000" stroke-width="3" stroke-linejoin="round"/><line x1="28" y1="30" x2="28" y2="38" stroke="#000" stroke-width="2"/><line x1="36" y1="31" x2="36" y2="38" stroke="#000" stroke-width="2"/><line x1="44" y1="33" x2="44" y2="39" stroke="#000" stroke-width="2"/></svg>
+</div>
+
+<script>
+  document.querySelectorAll('.tabset').forEach(ts => {
+    const tabs = [...ts.querySelectorAll('.tab3')], panes = [...ts.querySelectorAll('.pane3')];
+    tabs.forEach((t, i) => t.addEventListener('click', () => { tabs.forEach((x, k) => x.setAttribute('aria-selected', k === i ? 'true' : 'false')); panes.forEach((p, k) => p.classList.toggle('on', k === i)); }));
+  });
+  document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', () => {
+    const t = document.getElementById(b.dataset.copy).textContent.trim().replace(/^"|"$/g, '');
+    const done = () => { b.setAttribute('aria-pressed', 'true'); b.textContent = '✓ Copied'; setTimeout(() => { b.setAttribute('aria-pressed', 'false'); b.textContent = '⧉ Copy prompt'; }, 1800); };
+    const fallback = () => { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove(); done(); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
+  }));
+
+  window.W = Object.assign(window.W || {}, { onSlide: () => closePops() });
+  function closePops() {
+    document.querySelectorAll('.hbtn[data-pop]').forEach(b => { b.setAttribute('aria-expanded', 'false'); document.getElementById(b.dataset.pop).classList.remove('show'); });
+  }
+  document.querySelectorAll('.hbtn[data-pop]').forEach(b => b.addEventListener('click', () => {
+    const open = b.getAttribute('aria-expanded') === 'true';
+    closePops();
+    if (!open) { b.setAttribute('aria-expanded', 'true'); document.getElementById(b.dataset.pop).classList.add('show'); }
+  }));
+
+  document.querySelectorAll('.slide [data-pop^="ok"]').forEach(b => b.addEventListener('click', () => b.closest('.slide').classList.add('rev')));
+  document.querySelectorAll('.wd-ae .tg').forEach(t => t.addEventListener('click', () => { const v = { '?': 'In', 'In': 'Out', 'Out': 'In' }[t.dataset.v]; t.dataset.v = v; t.textContent = v; }));
+  (function () { const prev = (window.W || {}).onRestart; window.W = Object.assign(window.W || {}, { onRestart: () => { if (prev) prev(); document.querySelectorAll('.slide.rev').forEach(s => s.classList.remove('rev')); document.querySelectorAll('.wd-ae .tg').forEach(t => { t.dataset.v = '?'; t.textContent = '?'; }); } }); })();
+
+  // Fill the whole embed: scale so the canvas is at least 800x600, then stretch it to the embed's shape
+  const canvas = document.getElementById('canvas');
+  function fit() {
+    const w = window.innerWidth, h = window.innerHeight;
+    const scale = Math.min(w / 800, h / 600);
+    canvas.style.width = (w / scale) + 'px';
+    canvas.style.height = (h / scale) + 'px';
+    canvas.style.transform = `scale(${scale})`;
+    placeHand();
+  }
+  const W = window.W || {};
+  const slides = [...document.querySelectorAll('.slide')];
+  document.getElementById('dots').innerHTML = slides.map(() => '<span class="dot"></span>').join('');
+  const dots = [...document.querySelectorAll('.dot')];
+  const fwd = document.getElementById('fwd'), back = document.getElementById('back'), hand = document.getElementById('hand');
+  let current = 0, handTimer;
+
+  const gateOf = s => s.dataset.gate ? s.querySelector(s.dataset.gate) : null;
+  const locked = s => !!s.dataset.gate && !s.classList.contains('opened');
+  // until a gate is tapped the hand points at it; otherwise it points at the forward arrow
+  function placeHand() {
+    const s = slides[current], g = locked(s) ? gateOf(s) : null;
+    hand.classList.toggle('on-gate', !!g);
+    if (g) {
+      const c = canvas.getBoundingClientRect(), r = g.getBoundingClientRect(), k = c.width / canvas.offsetWidth;
+      hand.style.left = ((r.left + r.width * 0.65 - c.left) / k) + 'px';
+      hand.style.top = ((r.top + r.height * 0.55 - c.top) / k) + 'px';
+    } else { hand.style.left = ''; hand.style.top = ''; }
+  }
+  function showFwd(delay) {
+    const s = slides[current];
+    fwd.classList.toggle('hidden', current === slides.length - 1 || locked(s));
+    hand.style.opacity = 0;
+    clearTimeout(handTimer);
+    if (current < slides.length - 1 || locked(s)) handTimer = setTimeout(() => { placeHand(); hand.style.opacity = 1; }, delay != null ? delay : +(s.dataset.hand || 2600));
+  }
+  function go(to) {
+    slides.forEach((s, i) => s.classList.toggle('active', i === to));
+    current = to;
+    dots.forEach((d, i) => d.className = 'dot' + (i < current ? ' done' : i === current ? ' now' : ''));
+    back.classList.toggle('hidden', current === 0);
+    // load a clip only on its slide, and unload it when leaving so it stops playing
+    document.querySelectorAll('iframe[data-src]').forEach(f => {
+      const on = f.closest('.slide') === slides[current];
+      if (on && !f.getAttribute('src')) f.src = f.dataset.src; else if (!on && f.getAttribute('src')) f.removeAttribute('src');
+    });
+    if (W.onSlide) W.onSlide(current, slides[current]);
+    showFwd();
+  }
+  slides.forEach(s => {
+    const g = gateOf(s); if (!g) return;
+    g.addEventListener('click', () => {
+      if (s.classList.contains('opened')) return;
+      s.classList.add('opened');
+      if (W.onOpen) W.onOpen(s);
+      showFwd(+(s.dataset.after || 1600));
+    });
+  });
+  fwd.addEventListener('click', () => { if (current < slides.length - 1) go(current + 1); });
+  back.addEventListener('click', () => { if (current > 0) go(current - 1); });
+  document.getElementById('restart').addEventListener('click', () => { slides.forEach(s => s.classList.remove('opened')); if (W.onRestart) W.onRestart(); go(0); });
+  window.addEventListener('resize', fit);
+  // preview helper: #N opens slide N; add "open" (e.g. #4open) to show a gated slide already opened
+  const start = parseInt(location.hash.slice(1), 10);
+  const target = start >= 1 && start <= slides.length ? start - 1 : 0;
+  if (location.hash.includes('open')) { slides[target].classList.add('opened'); if (W.onOpen) W.onOpen(slides[target]); }
+  go(target);
+  fit();
+</script>
+</body>
+</html>
