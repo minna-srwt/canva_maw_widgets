@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose Your Campaign Goal: What You'll Do</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Text:ital@0;1&family=Inter:ital,wght@0,400;0,600;0,700;0,800;1,400;1,700&display=swap" rel="stylesheet">
+<style>
+  :root { --black: #000000; --white: #FFFFFF; --gray: #E4E4E4; --soft: #F4F4F4; --blue-50: #E8F3FA; --blue-200: #8DC8E8; --blue: #0057B8; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--white); }
+  body { font-family: 'Inter', sans-serif; color: var(--black); }
+  .serif { font-family: 'DM Serif Text', serif; font-weight: 400; }
+  /* Canvas is designed at 600px tall; its width stretches to fill the embed (set by the script) */
+  .canvas { position: absolute; top: 0; left: 0; width: 800px; height: 600px; transform-origin: top left; background: var(--white); overflow: hidden; }
+  .topbar { position: absolute; top: 0; left: 0; right: 0; height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; z-index: 6; }
+  .topleft, .topright { display: flex; align-items: center; gap: 12px; }
+  .dots { display: flex; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--white); border: 1.5px solid var(--black); transition: all .3s; }
+  .dot.done { background: var(--gray); }
+  .dot.now { background: var(--black); transform: scale(1.3); }
+  .restart { font-family: 'Inter', sans-serif; font-size: 16px; font-weight: 600; background: var(--white); border: 1.5px solid var(--black); color: var(--black); border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+  .restart:hover { background: var(--gray); }
+  .slide { position: absolute; inset: 0; padding: 70px 40px 30px; opacity: 0; pointer-events: none; transition: opacity .45s ease; overflow: hidden; }
+  .slide.active { opacity: 1; pointer-events: auto; }
+  .auto { opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .5s ease; }
+  .slide.active .auto { opacity: 1; transform: none; }
+  .d1 { transition-delay: .4s !important; } .d2 { transition-delay: .9s !important; } .d3 { transition-delay: 1.4s !important; } .d4 { transition-delay: 1.9s !important; } .d5 { transition-delay: 2.4s !important; }
+  a { color: var(--black); text-decoration: underline; text-decoration-color: var(--blue); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+  a:hover { color: var(--blue); }
+  p, li { font-size: 25px; line-height: 1.42; }
+  .pad { margin-right: 104px; }
+  .kick { font-size: 25px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--blue); }
+  .stmt { font-family: 'DM Serif Text', serif; font-size: 40px; line-height: 1.15; }
+  .stmt b, .hl { font-weight: 400; color: var(--blue); }
+  .fwd { position: absolute; right: 30px; bottom: 28px; width: 84px; height: 84px; border-radius: 50%; border: 3px solid var(--black); background: var(--blue); cursor: pointer; z-index: 7; display: flex; align-items: center; justify-content: center; animation: bob 1.4s ease-in-out infinite; box-shadow: 0 6px 0 var(--black); transition: opacity .3s; }
+  .fwd:hover { background: var(--black); }
+  @keyframes bob { 0%,100% { transform: translateX(0); } 50% { transform: translateX(9px); } }
+  .back { width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--black); background: var(--white); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: opacity .3s; }
+  .back:hover { background: var(--gray); }
+  .hidden { opacity: 0 !important; pointer-events: none !important; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
+  .hand { position: absolute; width: 62px; height: 68px; z-index: 8; pointer-events: none; animation: tap 1.4s ease-in-out infinite; transition: opacity .3s; opacity: 0; right: 22px; bottom: 6px; }
+  .hand.on-gate { right: auto; bottom: auto; }
+  @keyframes tap { 0%,100% { transform: translate(0,0) rotate(-12deg); } 50% { transform: translate(-6px,-10px) rotate(-12deg); } }
+  /* video slides: the clip takes most of the slide */
+  .vslide { display: flex; flex-direction: column; gap: 14px; padding-bottom: 26px; }
+  .vwrap { flex: 1; min-height: 0; display: flex; justify-content: center; padding-right: 104px; }
+  .video { height: 100%; max-width: 100%; aspect-ratio: 16 / 9; border: 4px solid var(--black); border-radius: 18px; overflow: hidden; background: var(--blue-50); box-shadow: 8px 8px 0 var(--blue); }
+  .video iframe { width: 100%; height: 100%; border: 0; display: block; }
+  /* a big statement that slams in */
+  .slam { opacity: 0; transform: scale(1.14); transition: opacity .45s ease, transform .6s cubic-bezier(.3,1.4,.5,1); }
+  .slide.active .slam { opacity: 1; transform: none; }
+  /* a heading that moved inside a widget, shown as a dropped title card */
+  .title-card { align-self: flex-start; font-family: 'DM Serif Text', serif; font-size: 36px; line-height: 1.1; padding: 12px 22px; border: 3px solid var(--black); border-radius: 14px; background: var(--blue-50); box-shadow: 7px 7px 0 var(--blue); opacity: 0; transform: translateY(-70px) rotate(-3deg); transition: opacity .3s ease .15s, transform .6s cubic-bezier(.3,1.5,.5,1) .15s; }
+  .slide.active .title-card { opacity: 1; transform: rotate(-1deg); }
+  @keyframes popin { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: scale(1); } }
+  @keyframes shake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-6px,3px); } 50% { transform: translate(5px,-3px); } 75% { transform: translate(-3px,2px); } }
+
+  .col { display: flex; flex-direction: column; gap: 14px; padding-bottom: 24px; }
+  .sh { display: flex; align-items: center; gap: 14px; }
+  .sh .n { flex: none; min-width: 56px; height: 56px; padding: 0 8px; border-radius: 14px; border: 3px solid var(--black); background: var(--white); box-shadow: 4px 4px 0 var(--blue-200); display: flex; align-items: center; justify-content: center; font-family: 'DM Serif Text', serif; font-size: 32px; }
+  .sh h3 { font-family: 'DM Serif Text', serif; font-weight: 400; font-size: 34px; line-height: 1.1; }
+  .spacer { flex: 1; }
+  .callout { border: 3px solid var(--black); border-radius: 18px; padding: 14px 18px; background: var(--blue-50); box-shadow: 7px 7px 0 var(--blue); }
+  .vs { display: inline-flex; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 50%; border: 3px solid var(--black); background: var(--blue); color: var(--white); font-family: 'DM Serif Text', serif; font-size: 25px; flex: none; }
+  .lab { font-size: 25px; font-weight: 700; line-height: 1.2; text-align: center; }
+  .pop-in { opacity: 0; transform: scale(.4); }
+  .slide.active .pop-in { animation: popin2 .5s cubic-bezier(.3,1.6,.5,1) forwards; }
+  @keyframes popin2 { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
+
+  .help { position: relative; display: flex; gap: 12px; padding-right: 110px; }
+  .hbtn { font: inherit; font-size: 16px; font-weight: 700; padding: 9px 16px; border-radius: 999px; border: 2.5px solid var(--black); background: var(--white); cursor: pointer; }
+  .hbtn[aria-expanded="true"] { background: var(--black); color: var(--white); }
+  .pop { position: absolute; left: 0; right: 110px; bottom: calc(100% + 10px); display: grid; grid-template-columns: 34px 1fr; gap: 10px; padding: 12px 16px; border-radius: 14px; font-size: 25px; line-height: 1.38; background: var(--white); opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .25s, transform .25s; box-shadow: 0 8px 24px rgba(0,0,0,.15); z-index: 4; }
+  .pop.check { border: 3px solid var(--black); } .pop.stuck { border: 3px dashed var(--black); }
+  .pop.show { opacity: 1; transform: none; pointer-events: auto; }
+
+  .slide, .page { font-size: 25px; line-height: 1.42; }
+  .tplbtn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: var(--white); border: 2.5px solid var(--black); color: var(--black); font-size: 16px; font-weight: 800; text-decoration: none; box-shadow: 0 3px 0 var(--blue); white-space: nowrap; }
+  .tplbtn:hover { background: var(--black); color: var(--white); }
+  .tplbtn:hover svg path, .tplbtn:hover svg line { stroke: var(--white); }
+  .s1 { display: flex; flex-direction: column; justify-content: center; gap: 16px; padding-bottom: 30px; }
+  .art { display: flex; justify-content: center; align-items: center; margin-right: 104px; }
+  .art svg { max-height: 150px; width: auto; max-width: 100%; }
+  .check { display: grid; grid-template-columns: 34px 1fr; gap: 10px; padding: 12px 16px; border: 3px solid var(--black); border-radius: 14px; font-size: 25px; line-height: 1.38; background: var(--blue-50); }
+  .where { align-self: flex-start; font-size: 25px; font-weight: 700; padding: 4px 14px; border-radius: 999px; border: 2.5px solid var(--black); background: var(--blue-50); color: var(--blue); }
+  .bul { display: flex; flex-direction: column; gap: 8px; margin-right: 104px; }
+  .bul li { list-style: none; position: relative; padding-left: 34px; line-height: 1.32; }
+  .bul li::before { content: ''; position: absolute; left: 6px; top: 12px; width: 13px; height: 13px; border-radius: 4px; background: var(--blue); border: 2px solid var(--black); }
+  .quote { border-left: 8px solid var(--blue); padding: 6px 0 6px 20px; margin-right: 104px; font-family: 'DM Serif Text', serif; font-size: 34px; line-height: 1.2; }
+  .attr { font-size: 25px; margin-right: 104px; }
+  .tabs3 { display: flex; flex-wrap: wrap; gap: 10px; margin-right: 104px; }
+  .tab3 { font: inherit; font-size: 25px; font-weight: 800; padding: 6px 16px; border-radius: 999px; border: 3px solid var(--black); background: var(--white); cursor: pointer; }
+  .tab3[aria-selected="true"] { background: var(--blue); color: var(--white); }
+  .pane3 { display: none; } .pane3.on { display: flex; }
+  .card3 { flex-direction: column; gap: 10px; border: 3px solid var(--black); border-radius: 18px; padding: 12px 16px; background: var(--blue-50); box-shadow: 7px 7px 0 var(--blue); margin-right: 104px; }
+  .fld b { display: block; font-size: 25px; font-weight: 800; color: var(--blue); line-height: 1.2; }
+  .fld span { line-height: 1.32; }
+  .bubble { border: 3px solid var(--black); border-radius: 18px 18px 18px 4px; padding: 12px 16px; background: var(--blue-50); font-style: italic; font-size: 25px; line-height: 1.4; margin-right: 104px; }
+  .copy[aria-pressed="true"] { background: var(--blue); color: var(--white); }
+  .copyrow { display: flex; gap: 12px; align-items: center; }
+  .tb { border-collapse: separate; border-spacing: 0; margin-right: 104px; width: calc(100% - 104px); }
+  .tb th, .tb td { border: 2.5px solid var(--black); padding: 8px 10px; font-size: 25px; line-height: 1.25; text-align: left; vertical-align: top; }
+  .tb th { background: var(--blue-50); } .tb th.new { background: var(--blue); color: var(--white); }
+  .ppl { display: flex; justify-content: center; gap: 22px; margin-right: 104px; }
+  .ppl svg { height: 150px; width: auto; }
+  .ppl .bub { opacity: 0; transform: scale(.3); transform-origin: 50% 80%; }
+  .slide.active .ppl .bub { animation: popin2 .5s cubic-bezier(.3,1.6,.5,1) forwards; }
+  .slide.active .ppl .pp:nth-child(1) .bub { animation-delay: .5s; } .slide.active .ppl .pp:nth-child(2) .bub { animation-delay: .8s; } .slide.active .ppl .pp:nth-child(3) .bub { animation-delay: 1.1s; } .slide.active .ppl .pp:nth-child(4) .bub { animation-delay: 2.4s; }
+  .ai-line { font-size: 25px; line-height: 1.38; margin-right: 104px; }
+
+  .op { display: flex; gap: 22px; padding-bottom: 30px; }
+  .op.top { flex-direction: column; justify-content: center; }
+  .op.bottom { flex-direction: column-reverse; justify-content: center; }
+  .op.left { flex-direction: row-reverse; align-items: center; }
+  .op.right { flex-direction: row; align-items: center; }
+  .op.center { flex-direction: column; justify-content: center; align-items: center; }
+  .op .txt { display: flex; flex-direction: column; gap: 16px; }
+  .op.left .txt, .op.right .txt { flex: 1; min-width: 0; }
+  .op.top .txt, .op.bottom .txt { margin-right: 104px; }
+  .op .stmt { font-size: 44px; line-height: 1.14; }
+  .op .stmt.long { font-size: 38px; }
+  .scene { position: relative; flex: none; }
+  .op.top .scene, .op.bottom .scene { align-self: center; margin-right: 104px; }
+  .hookrest { margin-right: 0; }
+  .u { position: absolute; }
+  @keyframes p_pop { from { opacity: 0; transform: scale(.2); } to { opacity: 1; transform: scale(1); } }
+  @keyframes p_up { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
+  @keyframes p_fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes p_draw { to { stroke-dashoffset: 0; } }
+  @keyframes p_bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  @keyframes p_stamp { 0% { opacity: 0; transform: scale(2.4) rotate(-14deg); } 60% { opacity: 1; transform: scale(.9) rotate(-6deg); } 100% { opacity: 1; transform: scale(1) rotate(-6deg); } }
+  @keyframes p_shake { 0%,100% { transform: translate(0,0) rotate(0); } 20% { transform: translate(-5px,2px) rotate(-3deg); } 40% { transform: translate(5px,-2px) rotate(3deg); } 60% { transform: translate(-4px,1px) rotate(-2deg); } 80% { transform: translate(3px,-1px) rotate(2deg); } }
+
+  .sl { padding: 66px 40px 26px; }
+  .q-col { display: flex; flex-direction: column; gap: 12px; }
+  .q-col p { line-height: 1.36; }
+  .q-pad { margin-right: 104px; }
+  .q-chip { align-self: flex-start; font-family: 'DM Serif Text', serif; font-size: 30px; line-height: 1.1; padding: 8px 18px; border: 3px solid var(--black); border-radius: 12px; background: var(--blue-50); box-shadow: 6px 6px 0 var(--blue); opacity: 0; transform: translateY(-50px) rotate(-3deg); transition: opacity .3s ease .1s, transform .55s cubic-bezier(.3,1.5,.5,1) .1s; }
+  .slide.active .q-chip { opacity: 1; transform: rotate(-1deg); }
+  .q-tag { align-self: flex-start; font-size: 25px; font-weight: 700; padding: 3px 14px; border-radius: 999px; border: 2.5px solid var(--black); background: var(--blue-50); color: var(--blue); }
+  .q-grid { display: grid; gap: 20px; align-items: center; }
+  .q-qt { border-left: 8px solid var(--blue); padding: 2px 0 2px 16px; font-family: 'DM Serif Text', serif; font-size: 32px; line-height: 1.18; }
+  .q-qt b { color: var(--blue); font-weight: 400; }
+  .q-tick { display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: start; }
+  .q-tick .ic { font-size: 30px; line-height: 1.15; opacity: 0; } .slide.active .q-tick .ic { animation: p_stamp .4s ease forwards; }
+  .q-tick span:last-child { line-height: 1.3; }
+  .q-strike { position: relative; display: inline-block; }
+  .q-strike::after { content: ''; position: absolute; left: -4px; right: -4px; top: 52%; height: 5px; background: var(--black); transform: scaleX(0); transform-origin: left; }
+  .slide.active .q-strike::after { animation: q_strike .4s ease forwards; animation-delay: inherit; }
+  @keyframes q_strike { to { transform: scaleX(1); } }
+  .q-bub { border: 3px solid var(--black); border-radius: 18px 18px 18px 4px; padding: 6px 14px; background: var(--white); line-height: 1.25; }
+  .q-bub.v { background: var(--blue-50); }
+  .q-k { font-size: 25px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--blue); }
+  @keyframes q_on { to { opacity: 1; } } @keyframes q_off { to { opacity: 0; } }
+  .slide.tt { gap: 6px !important; padding-top: 62px !important; padding-bottom: 14px !important; } .tt p, .tt li { line-height: 1.3; } .tt .bul { gap: 2px; }
+  @keyframes q_pulse { 0% { box-shadow: 0 0 0 0 rgba(0,87,184,.55); } 100% { box-shadow: 0 0 0 26px rgba(0,87,184,0); } }
+
+  .blinks { display: flex; flex-wrap: wrap; gap: 12px; margin-right: 104px; }
+  .blink { display: inline-flex; align-items: center; padding: 6px 16px; border: 3px solid #000; border-radius: 999px; background: #E8F3FA; color: #000; font-weight: 700; font-size: 25px; text-decoration: none; box-shadow: 0 4px 0 #0057B8; }
+  .blink:hover { background: #0057B8; color: #FFF; }
+
+  .slide b { font-weight: 700; }
+  .stmt b { color: #0057B8; }
+  .tag { align-self: flex-start; font-size: 25px; font-weight: 700; padding: 2px 14px; border-radius: 999px; border: 2.5px solid #000; background: #E8F3FA; margin-right: 104px; }
+  .title-card { font-size: 32px; }
+  .lab { display: inline-block; font-weight: 800; padding: 0 10px; border: 2.5px solid #000; border-radius: 999px; background: #E8F3FA; line-height: 1.3; }
+  .lab.ai { background: #0057B8; color: #FFF; }
+  .slide.col { gap: 12px; }
+  .sh { margin-right: 104px; } .sh h3 { flex: 1; min-width: 0; font-size: 32px; }
+  .sh .lbh { flex: none; font-size: 25px; font-weight: 800; padding: 2px 12px; border: 2.5px solid #000; border-radius: 999px; background: #E8F3FA; white-space: nowrap; }
+  .sh .lbh.ai { background: #0057B8; color: #FFF; }
+  .sh .pt { flex: none; font-size: 25px; font-weight: 700; color: #0057B8; border: 2.5px solid #0057B8; border-radius: 999px; padding: 0 12px; white-space: nowrap; }
+  .bul li { line-height: 1.3; }
+  .soon { display: flex; align-items: center; gap: 10px; padding: 6px 16px; border: 3px dashed #000; border-radius: 14px; background: #FFF; font-family: 'DM Serif Text', serif; font-size: 26px; line-height: 1.1; }
+  .soon .k { font-family: 'Inter', sans-serif; font-size: 25px; font-weight: 800; color: #0057B8; }
+  .rows { display: flex; flex-direction: column; gap: 10px; margin-right: 104px; }
+  /* sideways post log (posts across, fields down), as in W17 */
+  .lg { border-collapse: separate; border-spacing: 0; width: 100%; table-layout: fixed; }
+  .lg th, .lg td { border: 2px solid #000; padding: 2px 7px; font-size: 25px; line-height: 1.16; text-align: left; vertical-align: top; overflow-wrap: normal; hyphens: none; }
+  .lg th { background: #E8F3FA; width: 196px; } .lg th.pn { width: auto; text-align: center; font-family: 'DM Serif Text', serif; font-weight: 400; font-size: 28px; }
+  .lg td.r { text-align: right; } .lg td.top { background: #0057B8; color: #FFF; font-weight: 800; }
+  .lgset { display: flex; flex-direction: column; gap: 8px; }
+  .lgtop { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .lgset .lgp { display: none; } .lgset .lgp.on { display: block; }
+  .lgtg { display: flex; gap: 8px; }
+  .lgt { font: inherit; font-size: 16px; font-weight: 700; padding: 6px 14px; border-radius: 999px; border: 2px solid #000; background: #FFF; cursor: pointer; }
+  .lgt[aria-pressed="true"] { background: #000; color: #FFF; }
+  .lgpop { position: absolute; left: 24px; right: 24px; top: 64px; bottom: 76px; display: flex !important; flex-direction: column; gap: 8px; padding: 12px 16px; border: 3px solid #000 !important; border-radius: 16px; background: #FFF; box-shadow: 0 10px 30px rgba(0,0,0,.22); z-index: 9; overflow: hidden; }
+  .help .hbtn.lgb { margin-left: auto; }
+  /* verdict cards */
+  .vc { position: relative; display: grid; grid-template-columns: 150px 1fr; gap: 4px 14px; align-items: start; border: 3px solid #000; border-radius: 14px; padding: 14px 14px 6px; background: #FFF; box-shadow: 5px 5px 0 #8DC8E8; }
+  .vc .pn { font-family: 'DM Serif Text', serif; font-size: 28px; line-height: 1.15; }
+  .vc .bd p { font-size: 25px; line-height: 1.22; } .vc .k { font-weight: 800; color: #0057B8; }
+  .vc .vd { position: absolute; right: 14px; top: -18px; font-size: 25px; font-weight: 800; padding: 2px 10px; border: 3px solid #000; border-radius: 10px; background: #E8F3FA; white-space: nowrap; transform: rotate(-4deg); }
+  .vc .vd.ok { background: #0057B8; color: #FFF; }
+
+  .qtag { align-self: flex-start; font-size: 25px; font-weight: 700; padding: 2px 14px; border-radius: 999px; border: 2.5px solid #000; background: #E8F3FA; }
+  .bq { border-left: 8px solid #0057B8; padding: 4px 0 4px 20px; margin-right: 104px; font-family: 'DM Serif Text', serif; font-size: 30px; line-height: 1.22; }
+  .bq i { font-style: italic; }
+  .who { font-size: 25px; margin-right: 104px; }
+  .vcap { font-size: 25px; line-height: 1.3; margin-right: 104px; }
+  .vcap i { font-style: italic; }
+
+  .slide .sh { flex-wrap: wrap; row-gap: 6px; } .slide .sh h3 { flex: 1 1 360px; font-size: 28px; } .slide .sh .n { min-width: 52px; height: 52px; font-size: 28px; }
+  .ck-o { display: flex; flex-direction: column; gap: 14px; padding-bottom: 26px; }
+  .ck-o .stmt { font-size: 36px; margin-right: 104px; transition-delay: .2s; }
+  .ck-pa { position: relative; display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; max-height: 360px; margin-right: 104px; padding: 12px 16px; border: 4px solid #000; border-radius: 14px; background: #FFF; box-shadow: 9px 9px 0 #8DC8E8; opacity: 0; }
+  .ck-o.active .ck-pa { animation: p_up .5s ease .6s forwards; }
+  .ck-pa .hd { display: flex; align-items: center; gap: 12px; font-family: 'DM Serif Text', serif; font-size: 30px; line-height: 1.1; }
+  .ck-pa .fl { display: grid; grid-template-columns: 1fr 120px; align-items: center; gap: 12px; padding: 4px 0; border-top: 2px dashed #C8C8C8; }
+  .ck-pa .fl b { font-weight: 700; font-size: 25px; line-height: 1.15; }
+  .ck-pa .fl .ln { display: flex; gap: 6px; } .ck-pa .fl .ln i { height: 10px; border-radius: 5px; background: #E4E4E4; flex: 1; }
+  .ck-o.active .ck-pa .fl .ln i { animation: ck_fill .4s ease forwards; animation-delay: inherit; }
+  @keyframes ck_fill { to { background: #0057B8; } }
+  .ck-bd { display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-weight: 800; font-size: 25px; opacity: 0; transform: scale(2.2) rotate(-10deg); }
+  .ck-bd.ai { color: #0057B8; }
+  .ck-o.active .ck-bd { animation: ck_stamp .4s ease forwards; animation-delay: inherit; }
+  @keyframes ck_stamp { to { opacity: 1; transform: none; } }
+  .ck-lk { align-self: flex-start; }
+  .cw-nb { display: flex; flex-direction: column; gap: 12px; margin-right: 104px; }
+  .cw-nb li { list-style: none; display: grid; grid-template-columns: 46px 1fr; gap: 12px; align-items: start; line-height: 1.3; opacity: 0; }
+  .cw-nb li i { display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; border: 3px solid #000; border-radius: 50%; background: #E8F3FA; font-family: 'DM Serif Text', serif; font-style: normal; font-size: 25px; }
+  .slide.active .cw-nb li { animation: p_up .4s ease forwards; animation-delay: inherit; }
+  .cw-pr { display: flex; flex-direction: column; gap: 10px; }
+  .cw-pr .bubble { font-style: normal; font-size: 25px; line-height: 1.26; margin-right: 0; padding: 8px 14px; }
+  .cw-pr { gap: 8px; }
+  .cw-pr .cb { font-size: 25px; font-style: italic; line-height: 1.22; margin-right: 104px; } .cw-pr .copyrow { align-items: flex-start; } .cw-pr .copyrow .hbtn { flex: none; }
+  .ck-rc { margin-right: 104px; padding: 10px 16px; border: 3px solid #000; border-radius: 14px; background: #E8F3FA; line-height: 1.3; }
+  .ck-gt { display: grid; grid-template-columns: 1fr 120px 150px; align-items: center; gap: 10px; height: 150px; margin-right: 104px; }
+  .ck-gt .dc { display: flex; justify-content: space-around; }
+  .ck-gt .dc span { position: relative; opacity: 0; } .slide.active .ck-gt .dc span { animation: ck_bounce 1.4s ease forwards; animation-delay: inherit; }
+  @keyframes ck_bounce { 0% { opacity: 1; transform: none; } 45% { opacity: 1; transform: translateX(var(--gx)); } 70% { transform: translateX(calc(var(--gx) - 60px)) rotate(-12deg); } 100% { opacity: 1; transform: translateX(calc(var(--gx) - 30px)) rotate(-6deg); } }
+  .ck-gt .dc span em { position: absolute; right: -10px; top: -14px; opacity: 0; } .slide.active .ck-gt .dc span em { animation: p_pop .3s ease forwards; animation-delay: inherit; }
+  .ck-gt .wall { justify-self: center; width: 22px; height: 150px; border: 4px solid #000; border-radius: 8px; background: repeating-linear-gradient(0deg, #0057B8 0 18px, #FFF 18px 30px); }
+  .ck-gt .ch { justify-self: center; opacity: 0; } .slide.active .ck-gt .ch { animation: p_pop .4s ease .3s forwards; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important; transition-delay: 0s !important; }
+  }
+</style>
+</head>
+<body>
+<div class="canvas" id="canvas">
+
+  <div class="topbar">
+    <div class="topleft">
+      <button class="back hidden" id="back" type="button" aria-label="Previous slide">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="dots" id="dots" aria-hidden="true"></div>
+    </div>
+    <div class="topright">
+      <a class="tplbtn tpl-link" href="#" target="_blank" rel="noopener">
+        <svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M1.5 1.5 h8.5 l4.5 4.5 v12.5 h-13 z" fill="#FFFFFF" stroke="#000" stroke-width="2" stroke-linejoin="round"/><line x1="4.5" y1="10" x2="11.5" y2="10" stroke="#000" stroke-width="2"/><line x1="4.5" y1="14" x2="11.5" y2="14" stroke="#000" stroke-width="2"/></svg>
+        Template ↗
+      </a>
+      <button class="restart" id="restart" type="button">↺ Start over</button>
+    </div>
+  </div>
+<section class="slide ck-o active" aria-live="polite" data-hand="5200"><p class="stmt slam">Only step 5️⃣ uses an AI assistant, and only with text you've typed yourself.</p><div class="ck-pa"><div class="hd"><svg viewBox="0 0 60 60" style="height:40px;width:40px" aria-hidden="true"><path d="M10 4 H40 L52 16 V56 H10 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M40 4 V16 H52" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M18 26 H44 M18 35 H44 M18 44 H34" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Part A · Your Goal</span><span class="ck-bd" style="animation-delay:1.2s;margin-left:auto">1️⃣ ✋</span></div><div class="fl"><div><b>My strongest findings</b><div class="ln" style="animation-delay:1.80s"><i style="animation-delay:inherit"></i><i style="animation-delay:inherit"></i><i style="animation-delay:inherit"></i></div></div><span class="ck-bd" style="animation-delay:2.00s">2️⃣ ✋</span></div><div class="fl"><div><b>Why this goal</b><div class="ln" style="animation-delay:2.35s"><i style="animation-delay:inherit"></i><i style="animation-delay:inherit"></i><i style="animation-delay:inherit"></i></div></div><span class="ck-bd" style="animation-delay:2.55s">3️⃣ ✋</span></div><div class="fl"><div><b>What this goal rules out</b><div class="ln" style="animation-delay:2.90s"><i style="animation-delay:inherit"></i><i style="animation-delay:inherit"></i><i style="animation-delay:inherit"></i></div></div><span class="ck-bd" style="animation-delay:3.10s">4️⃣ ✋</span></div><div class="fl"><div><b>The strongest case for a different goal</b><div class="ln" style="animation-delay:3.45s"><i style="animation-delay:inherit"></i><i style="animation-delay:inherit"></i><i style="animation-delay:inherit"></i></div></div><span class="ck-bd ai" style="animation-delay:3.65s">5️⃣ 🤖→✋</span></div><div class="fl"><div><b>What I decided</b><div class="ln" style="animation-delay:4.00s"><i style="animation-delay:inherit"></i><i style="animation-delay:inherit"></i><i style="animation-delay:inherit"></i></div></div><span class="ck-bd" style="animation-delay:4.20s">5️⃣ ✋</span></div></div></section><section class="slide col" data-hand="3600"><div class="sh auto"><span class="n">1️⃣</span><h3>Copy the Campaign Strategy template</h3></div><p class="pad auto d1"><span class="lab">✋ By hand.</span> Open the template and make a copy. Rename it <b>"Campaign Strategy: Make-A-Wish [Your Country] – [Your Name]"</b>, using the same country as your Discovery Report. Then paste your Discovery Report's link into <b>Your Discovery Report</b>, at the top.</p><a class="blink tpl-link ck-lk auto d2" href="https://docs.google.com/document/d/1gaVUIZFIcGW3WhlegsdbSfoNVRYWYwnap69ksZXP0xc/copy" target="_blank" rel="noopener">Make a copy of the Campaign Strategy template</a><p class="pad auto d3">This one doc holds all of Project 2. You'll come back to it in the next two tasks.</p><div class="spacer"></div><div class="help auto d3"><button class="hbtn" type="button" aria-expanded="false" data-pop="ok1">✅ Am I on track?</button><button class="hbtn" type="button" aria-expanded="false" data-pop="st1">😵‍💫 Stuck?</button><div class="pop check" id="ok1"><span class="ic">✅</span><span><b>You're on track if:</b> the copy sits in your own Drive with your country and name in the title, and your Discovery Report link opens from the top of it.</span></div><div class="pop stuck" id="st1"><span class="ic">😵‍💫</span><span><b>Troubleshoot:</b> if it opens as "view only," you're in the original. Use the link above again; it makes a fresh copy for you.</span></div></div></section><section class="slide col" data-hand="3600"><div class="sh auto"><span class="n">2️⃣</span><h3>Pick out your strongest findings</h3><span class="pt">1 of 2</span></div><p class="pad auto d1"><span class="lab">✋ By hand.</span> Open your Discovery Report and read it with one question in mind: <i>what is the one thing a campaign could change?</i> In <b>My strongest findings</b>, at the top of Part A, list <b>3–5 findings</b>, each with the name it has in the report, so you can point back to it. Look in:</p><ul class="bul auto d2"><li><b>Part E:</b> your strengths, gaps and opportunities</li><li><b>Part F:</b> your verdicts, especially the ✗ and ~ ones</li><li><b>Part H:</b> your Keep, Change and Add points, and your <b>Do this first</b></li></ul></section><section class="slide col" data-hand="3400"><div class="sh auto"><span class="n">2️⃣</span><h3>Pick out your strongest findings</h3><span class="pt">2 of 2</span><span class="lbh">✋ By hand</span></div><p class="pad auto d1">If your mentors have answered any of your Project 1 questions, their answers count as findings, too.</p><p class="pad auto d2">In <b>Points to</b>, write which goal each finding points to. Use the table in Where Your Goal Comes From.</p><div class="spacer"></div><div class="help auto d3"><button class="hbtn" type="button" aria-expanded="false" data-pop="ok2">✅ Am I on track?</button><button class="hbtn" type="button" aria-expanded="false" data-pop="st2">😵‍💫 Stuck?</button><div class="pop check" id="ok2"><span class="ic">✅</span><span><b>You're on track if:</b> every finding on your list has a name you could find again in the report (<i>"Gap 1," "Part F Audience ✗," "Do this first"</i>), and at least two of them point to the same goal.</span></div><div class="pop stuck" id="st2"><span class="ic">😵‍💫</span><span><b>Troubleshoot:</b> every finding points to a different goal? Look for the one your <b>Do this first</b> points to. You already chose it as the thing to act on first.</span></div></div></section><section class="slide col" data-hand="3400"><div class="sh auto"><span class="n">3️⃣</span><h3>Choose your goal and write why</h3></div><p class="pad auto d1"><span class="lab">✋ By hand.</span> In <b>Part A</b>, tick <b>one</b> goal. Then write <b>Why this goal</b>: one paragraph, 4–6 sentences, that answers <i>why this goal, for your country, now?</i> Cite at least <b>2 findings by name</b>.</p><div class="spacer"></div><div class="help auto d3"><button class="hbtn" type="button" aria-expanded="false" data-pop="ok3">✅ Am I on track?</button><button class="hbtn" type="button" aria-expanded="false" data-pop="st3">😵‍💫 Stuck?</button><div class="pop check" id="ok3"><span class="ic">✅</span><span><b>You're on track if:</b> someone holding your Discovery Report could find every finding you name, and your paragraph says why this goal, not just what you found.</span></div><div class="pop stuck" id="st3"><span class="ic">😵‍💫</span><span><b>Troubleshoot:</b><br>• <b>Torn between two goals?</b> Choose the one your strongest evidence points to, not the one you'd rather design for.<br>• <b>Your paragraph says "and also…"?</b> You've ticked one goal but written about two. Cut the second.</span></div></div></section><section class="slide col" data-hand="3400"><div class="sh auto"><span class="n">4️⃣</span><h3>Name what your goal rules out</h3></div><p class="pad auto d1"><span class="lab">✋ By hand.</span> In <b>What this goal rules out</b>, name <b>two things you won't make</b> for this campaign, each with a reason. Think back to One Story, Four Campaigns: what would you cut?</p><div class="spacer"></div><div class="help auto d3"><button class="hbtn" type="button" aria-expanded="false" data-pop="ok4">✅ Am I on track?</button><button class="hbtn" type="button" aria-expanded="false" data-pop="st4">😵‍💫 Stuck?</button><div class="pop check" id="ok4"><span class="ic">✅</span><span><b>You're on track if:</b> each thing is a real kind of post your country's account might otherwise make (<i>"follower contests," "event photo round-ups"</i>), and each reason ties back to your goal.</span></div><div class="pop stuck" id="st4"><span class="ic">😵‍💫</span><span><b>Troubleshoot:</b> wrote "bad posts" or "boring content"? Nobody plans those. Name something you'd be tempted to make, and say why your goal leaves it out.</span></div></div></section><section class="slide col" data-hand="3600"><div class="sh auto"><span class="n">5️⃣</span><h3>Let AI argue for a different goal, then decide</h3><span class="pt">1 of 5</span></div><p class="pad auto d1"><span class="lab ai">🤖 With AI, then ✋ by hand.</span> Before you commit, find out what the best case <i>against</i> your choice looks like.</p><p class="ck-rc auto d2">📌 <b>For those who don't remember:</b> in Let AI Argue the Other Side, Then Decide, you gave AI only the points you'd written, asked it to argue against each one, and then decided yourself: kept, sharpened or dropped, each with a reason. This works the same way, on your goal.</p></section><section class="slide col" data-hand="3200"><div class="sh auto"><span class="n">5️⃣</span><h3>Let AI argue for a different goal, then decide</h3><span class="pt">2 of 5</span><span class="lbh ai">🤖 With AI, then ✋ by hand</span></div><ul class="cw-nb"><li style="animation-delay:0.50s"><i>1</i><span><b>Open a new chat</b> in your AI assistant.</span></li><li style="animation-delay:0.95s"><i>2</i><span><b>Copy the prompt below</b> and paste it in. Don't send it yet.</span></li><li style="animation-delay:1.40s"><i>3</i><span><b>Copy only your Part A text,</b> under the prompt: your goal, Why this goal, and What this goal rules out. Then send.</span></li></ul></section><section class="slide col" data-hand="3200"><div class="sh auto"><span class="n">5️⃣</span><h3>Let AI argue for a different goal, then decide</h3><span class="pt">3 of 5</span><span class="lbh ai">🤖 With AI, then ✋ by hand</span></div><div class="cw-pr"><div class="auto d1"><div class="bubble" id="pr8">I'm writing a campaign strategy for a nonprofit's social media in one country. Below are the campaign goal I chose, my reasons and what it rules out. The four goals I could choose from are: Stop the scroll (awareness), Prove impact (trust), Tell the human story (emotion) and Convert to action (donors). Make the strongest case you can for ONE of the other three goals instead, using only what I've pasted: don't search the web. Then name the weakest point in my reasoning. Don't tell me which goal to choose, and don't rewrite my text. Keep it under 150 words.</div></div><div class="copyrow auto d2"><button class="hbtn copy" type="button" aria-pressed="false" data-copy="pr8">⧉ Copy prompt</button><p class="cb">This asks AI to argue for another goal and find your weak spot, without choosing for you.</p></div></div></section><section class="slide col" data-hand="4400"><div class="sh auto"><span class="n">5️⃣</span><h3>Let AI argue for a different goal, then decide</h3><span class="pt">4 of 5</span><span class="lbh ai">🤖 With AI, then ✋ by hand</span></div><p class="pad auto d1"><b>What never goes into the chat:</b></p><ul class="bul auto d2"><li><b>The campaign overview</b> and <b>the brand guidelines.</b></li><li><b>Your Discovery Report or its link.</b> Your Part A paragraph already carries the findings AI needs.</li></ul><div class="ck-gt auto d2" aria-hidden="true"><div class="dc"><span style="--gx:110px;animation-delay:1.20s"><svg viewBox="0 0 60 60" style="height:60px;width:60px" aria-hidden="true"><path d="M10 4 H40 L52 16 V56 H10 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M40 4 V16 H52" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M18 26 H44 M18 35 H44 M18 44 H34" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><em style="animation-delay:2.00s"><svg viewBox="0 0 60 60" style="height:34px;width:34px" aria-hidden="true"><path d="M19 28 V19 a11 11 0 0 1 22 0 V28" fill="none" stroke="#000" stroke-width="4.5"/><rect x="11" y="27" width="38" height="28" rx="6" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="30" cy="40" r="4" fill="#FFF"/></svg></em></span><span style="--gx:40px;animation-delay:1.55s"><svg viewBox="0 0 60 60" style="height:60px;width:60px" aria-hidden="true"><path d="M10 4 H40 L52 16 V56 H10 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M40 4 V16 H52" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M18 26 H44 M18 35 H44 M18 44 H34" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><em style="animation-delay:2.35s"><svg viewBox="0 0 60 60" style="height:34px;width:34px" aria-hidden="true"><path d="M19 28 V19 a11 11 0 0 1 22 0 V28" fill="none" stroke="#000" stroke-width="4.5"/><rect x="11" y="27" width="38" height="28" rx="6" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="30" cy="40" r="4" fill="#FFF"/></svg></em></span><span style="--gx:-30px;animation-delay:1.90s"><svg viewBox="0 0 60 60" style="height:60px;width:60px" aria-hidden="true"><path d="M10 4 H40 L52 16 V56 H10 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M40 4 V16 H52" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M18 26 H44 M18 35 H44 M18 44 H34" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><em style="animation-delay:2.70s"><svg viewBox="0 0 60 60" style="height:34px;width:34px" aria-hidden="true"><path d="M19 28 V19 a11 11 0 0 1 22 0 V28" fill="none" stroke="#000" stroke-width="4.5"/><rect x="11" y="27" width="38" height="28" rx="6" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="30" cy="40" r="4" fill="#FFF"/></svg></em></span></div><span class="wall"></span><span class="ch"><svg viewBox="0 0 60 60" style="height:90px;width:90px" aria-hidden="true"><path d="M30 6 C44 6 55 15 55 27 C55 39 44 48 30 48 C27 48 24 47.5 21 46.5 L8 53 L12 42 C7 38 5 33 5 27 C5 15 16 6 30 6 Z" fill="#FFF" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="20" cy="27" r="3" fill="#000"/><circle cx="30" cy="27" r="3" fill="#000"/><circle cx="40" cy="27" r="3" fill="#000"/></svg></span></div></section><section class="slide col" data-hand="3400"><div class="sh auto"><span class="n">5️⃣</span><h3>Let AI argue for a different goal, then decide</h3><span class="pt">5 of 5</span><span class="lbh ai">🤖 With AI, then ✋ by hand</span></div><p class="pad auto d1">Then, ✋ <b>by hand</b>, fill in the last two fields of Part A:</p><ul class="bul auto d2"><li><b>The strongest case for a different goal:</b> AI's case, in a sentence or two of your own words.</li><li><b>What I decided:</b> <b>Kept</b> your goal, or <b>Switched</b> to AI's, and why.</li></ul><p class="pad auto d3">Then write your <b>How I used AI</b> line for Part A.</p><div class="spacer"></div><div class="help auto d3"><button class="hbtn" type="button" aria-expanded="false" data-pop="ok5">✅ Am I on track?</button><button class="hbtn" type="button" aria-expanded="false" data-pop="st5">😵‍💫 Stuck?</button><div class="pop check" id="ok5"><span class="ic">✅</span><span><b>You're on track if:</b> your decision has a reason that points back to a finding, not to how convincing AI sounded. Switching is fine, if the evidence holds it up: then redo steps 3️⃣ and 4️⃣ for the new goal.</span></div><div class="pop stuck" id="st5"><span class="ic">😵‍💫</span><span><b>Troubleshoot:</b><br>• <b>AI tells you which goal to choose?</b> Reply: <i>"Don't decide for me. Just make the case."</i><br>• <b>It agrees with your choice?</b> Reply: <i>"Argue for a different goal anyway, as strongly as you can."</i><br>• <b>It's citing websites or facts you didn't give it (Perplexity often does)?</b> Reply: <i>"Use only what I pasted."</i> Then check any fact it used against your report.<br>• <b>The free plan says your message is too long?</b> Paste Why this goal on its own first, then What this goal rules out.</span></div></div></section>
+  <!-- forward arrow -->
+  <button class="fwd" id="fwd" type="button" aria-label="Next slide">
+    <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12 L19 12 M13 6 L19 12 L13 18" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+
+  <!-- pointing hand cue -->
+  <svg class="hand" id="hand" viewBox="0 0 58 64" aria-hidden="true"><path d="M22 6 c0-3.5 6-3.5 6 0 v22 l2-1 c0-3.5 6-3.5 6 0 v2 c0-3.5 6-3.5 6 0 v3 c0-3.5 6-3.5 6 0 v12 c0 10-6 16-15 16 h-5 c-6 0-9-3-12-8 l-8-13 c-2-3 2-6 5-3 l6 6 z" fill="#FFFFFF" stroke="#000" stroke-width="3" stroke-linejoin="round"/><line x1="28" y1="30" x2="28" y2="38" stroke="#000" stroke-width="2"/><line x1="36" y1="31" x2="36" y2="38" stroke="#000" stroke-width="2"/><line x1="44" y1="33" x2="44" y2="39" stroke="#000" stroke-width="2"/></svg>
+</div>
+
+<script>
+  document.querySelectorAll('.tabset').forEach(ts => {
+    const tabs = [...ts.querySelectorAll('.tab3')], panes = [...ts.querySelectorAll('.pane3')];
+    tabs.forEach((t, i) => t.addEventListener('click', () => { tabs.forEach((x, k) => x.setAttribute('aria-selected', k === i ? 'true' : 'false')); panes.forEach((p, k) => p.classList.toggle('on', k === i)); }));
+  });
+  document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', () => {
+    const t = document.getElementById(b.dataset.copy).textContent.trim().replace(/^"|"$/g, '');
+    const done = () => { b.setAttribute('aria-pressed', 'true'); b.textContent = '✓ Copied'; setTimeout(() => { b.setAttribute('aria-pressed', 'false'); b.textContent = '⧉ Copy prompt'; }, 1800); };
+    const fallback = () => { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove(); done(); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
+  }));
+
+  window.W = Object.assign(window.W || {}, { onSlide: () => closePops() });
+  function closePops() {
+    document.querySelectorAll('.hbtn[data-pop]').forEach(b => { b.setAttribute('aria-expanded', 'false'); document.getElementById(b.dataset.pop).classList.remove('show'); });
+  }
+  document.querySelectorAll('.hbtn[data-pop]').forEach(b => b.addEventListener('click', () => {
+    const open = b.getAttribute('aria-expanded') === 'true';
+    closePops();
+    if (!open) { b.setAttribute('aria-expanded', 'true'); document.getElementById(b.dataset.pop).classList.add('show'); }
+  }));
+
+  const TEMPLATE_URL = 'https://docs.google.com/document/d/1gaVUIZFIcGW3WhlegsdbSfoNVRYWYwnap69ksZXP0xc/copy';
+  document.querySelectorAll('.tpl-link').forEach(a => a.href = TEMPLATE_URL);
+
+  // Fill the whole embed: scale so the canvas is at least 800x600, then stretch it to the embed's shape
+  const canvas = document.getElementById('canvas');
+  function fit() {
+    const w = window.innerWidth, h = window.innerHeight;
+    const scale = Math.min(w / 800, h / 600);
+    canvas.style.width = (w / scale) + 'px';
+    canvas.style.height = (h / scale) + 'px';
+    canvas.style.transform = `scale(${scale})`;
+    placeHand();
+  }
+  const W = window.W || {};
+  const slides = [...document.querySelectorAll('.slide')];
+  document.getElementById('dots').innerHTML = slides.map(() => '<span class="dot"></span>').join('');
+  const dots = [...document.querySelectorAll('.dot')];
+  const fwd = document.getElementById('fwd'), back = document.getElementById('back'), hand = document.getElementById('hand');
+  let current = 0, handTimer;
+
+  const gateOf = s => s.dataset.gate ? s.querySelector(s.dataset.gate) : null;
+  const locked = s => !!s.dataset.gate && !s.classList.contains('opened');
+  // until a gate is tapped the hand points at it; otherwise it points at the forward arrow
+  function placeHand() {
+    const s = slides[current], g = locked(s) ? gateOf(s) : null;
+    hand.classList.toggle('on-gate', !!g);
+    if (g) {
+      const c = canvas.getBoundingClientRect(), r = g.getBoundingClientRect(), k = c.width / canvas.offsetWidth;
+      hand.style.left = ((r.left + r.width * 0.65 - c.left) / k) + 'px';
+      hand.style.top = ((r.top + r.height * 0.55 - c.top) / k) + 'px';
+    } else { hand.style.left = ''; hand.style.top = ''; }
+  }
+  function showFwd(delay) {
+    const s = slides[current];
+    fwd.classList.toggle('hidden', current === slides.length - 1 || locked(s));
+    hand.style.opacity = 0;
+    clearTimeout(handTimer);
+    if (current < slides.length - 1 || locked(s)) handTimer = setTimeout(() => { placeHand(); hand.style.opacity = 1; }, delay != null ? delay : +(s.dataset.hand || 2600));
+  }
+  function go(to) {
+    slides.forEach((s, i) => s.classList.toggle('active', i === to));
+    current = to;
+    dots.forEach((d, i) => d.className = 'dot' + (i < current ? ' done' : i === current ? ' now' : ''));
+    back.classList.toggle('hidden', current === 0);
+    // load a clip only on its slide, and unload it when leaving so it stops playing
+    document.querySelectorAll('iframe[data-src]').forEach(f => {
+      const on = f.closest('.slide') === slides[current];
+      if (on && !f.getAttribute('src')) f.src = f.dataset.src; else if (!on && f.getAttribute('src')) f.removeAttribute('src');
+    });
+    if (W.onSlide) W.onSlide(current, slides[current]);
+    showFwd();
+  }
+  slides.forEach(s => {
+    const g = gateOf(s); if (!g) return;
+    g.addEventListener('click', () => {
+      if (s.classList.contains('opened')) return;
+      s.classList.add('opened');
+      if (W.onOpen) W.onOpen(s);
+      showFwd(+(s.dataset.after || 1600));
+    });
+  });
+  fwd.addEventListener('click', () => { if (current < slides.length - 1) go(current + 1); });
+  back.addEventListener('click', () => { if (current > 0) go(current - 1); });
+  document.getElementById('restart').addEventListener('click', () => { slides.forEach(s => s.classList.remove('opened')); if (W.onRestart) W.onRestart(); go(0); });
+  window.addEventListener('resize', fit);
+  // preview helper: #N opens slide N; add "open" (e.g. #4open) to show a gated slide already opened
+  const start = parseInt(location.hash.slice(1), 10);
+  const target = start >= 1 && start <= slides.length ? start - 1 : 0;
+  if (location.hash.includes('open')) { slides[target].classList.add('opened'); if (W.onOpen) W.onOpen(slides[target]); }
+  go(target);
+  fit();
+</script>
+</body>
+</html>
