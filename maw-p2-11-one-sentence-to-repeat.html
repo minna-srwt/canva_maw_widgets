@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Sentence to Repeat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Text:ital@0;1&family=Inter:ital,wght@0,400;0,600;0,700;0,800;1,400;1,700&display=swap" rel="stylesheet">
+<style>
+  :root { --black: #000000; --white: #FFFFFF; --gray: #E4E4E4; --soft: #F4F4F4; --blue-50: #E8F3FA; --blue-200: #8DC8E8; --blue: #0057B8; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--white); }
+  body { font-family: 'Inter', sans-serif; color: var(--black); }
+  .serif { font-family: 'DM Serif Text', serif; font-weight: 400; }
+  /* Canvas is designed at 600px tall; its width stretches to fill the embed (set by the script) */
+  .canvas { position: absolute; top: 0; left: 0; width: 800px; height: 600px; transform-origin: top left; background: var(--white); overflow: hidden; }
+  .topbar { position: absolute; top: 0; left: 0; right: 0; height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; z-index: 6; }
+  .topleft, .topright { display: flex; align-items: center; gap: 12px; }
+  .dots { display: flex; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--white); border: 1.5px solid var(--black); transition: all .3s; }
+  .dot.done { background: var(--gray); }
+  .dot.now { background: var(--black); transform: scale(1.3); }
+  .restart { font-family: 'Inter', sans-serif; font-size: 16px; font-weight: 600; background: var(--white); border: 1.5px solid var(--black); color: var(--black); border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+  .restart:hover { background: var(--gray); }
+  .slide { position: absolute; inset: 0; padding: 70px 40px 30px; opacity: 0; pointer-events: none; transition: opacity .45s ease; overflow: hidden; }
+  .slide.active { opacity: 1; pointer-events: auto; }
+  .auto { opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .5s ease; }
+  .slide.active .auto { opacity: 1; transform: none; }
+  .d1 { transition-delay: .4s !important; } .d2 { transition-delay: .9s !important; } .d3 { transition-delay: 1.4s !important; } .d4 { transition-delay: 1.9s !important; } .d5 { transition-delay: 2.4s !important; }
+  a { color: var(--black); text-decoration: underline; text-decoration-color: var(--blue); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+  a:hover { color: var(--blue); }
+  p, li { font-size: 25px; line-height: 1.42; }
+  .pad { margin-right: 104px; }
+  .kick { font-size: 25px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--blue); }
+  .stmt { font-family: 'DM Serif Text', serif; font-size: 40px; line-height: 1.15; }
+  .stmt b, .hl { font-weight: 400; color: var(--blue); }
+  .fwd { position: absolute; right: 30px; bottom: 28px; width: 84px; height: 84px; border-radius: 50%; border: 3px solid var(--black); background: var(--blue); cursor: pointer; z-index: 7; display: flex; align-items: center; justify-content: center; animation: bob 1.4s ease-in-out infinite; box-shadow: 0 6px 0 var(--black); transition: opacity .3s; }
+  .fwd:hover { background: var(--black); }
+  @keyframes bob { 0%,100% { transform: translateX(0); } 50% { transform: translateX(9px); } }
+  .back { width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--black); background: var(--white); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: opacity .3s; }
+  .back:hover { background: var(--gray); }
+  .hidden { opacity: 0 !important; pointer-events: none !important; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
+  .hand { position: absolute; width: 62px; height: 68px; z-index: 8; pointer-events: none; animation: tap 1.4s ease-in-out infinite; transition: opacity .3s; opacity: 0; right: 22px; bottom: 6px; }
+  .hand.on-gate { right: auto; bottom: auto; }
+  @keyframes tap { 0%,100% { transform: translate(0,0) rotate(-12deg); } 50% { transform: translate(-6px,-10px) rotate(-12deg); } }
+  /* video slides: the clip takes most of the slide */
+  .vslide { display: flex; flex-direction: column; gap: 14px; padding-bottom: 26px; }
+  .vwrap { flex: 1; min-height: 0; display: flex; justify-content: center; padding-right: 104px; }
+  .video { height: 100%; max-width: 100%; aspect-ratio: 16 / 9; border: 4px solid var(--black); border-radius: 18px; overflow: hidden; background: var(--blue-50); box-shadow: 8px 8px 0 var(--blue); }
+  .video iframe { width: 100%; height: 100%; border: 0; display: block; }
+  /* a big statement that slams in */
+  .slam { opacity: 0; transform: scale(1.14); transition: opacity .45s ease, transform .6s cubic-bezier(.3,1.4,.5,1); }
+  .slide.active .slam { opacity: 1; transform: none; }
+  /* a heading that moved inside a widget, shown as a dropped title card */
+  .title-card { align-self: flex-start; font-family: 'DM Serif Text', serif; font-size: 36px; line-height: 1.1; padding: 12px 22px; border: 3px solid var(--black); border-radius: 14px; background: var(--blue-50); box-shadow: 7px 7px 0 var(--blue); opacity: 0; transform: translateY(-70px) rotate(-3deg); transition: opacity .3s ease .15s, transform .6s cubic-bezier(.3,1.5,.5,1) .15s; }
+  .slide.active .title-card { opacity: 1; transform: rotate(-1deg); }
+  @keyframes popin { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: scale(1); } }
+  @keyframes shake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-6px,3px); } 50% { transform: translate(5px,-3px); } 75% { transform: translate(-3px,2px); } }
+
+  .col { display: flex; flex-direction: column; gap: 14px; padding-bottom: 24px; }
+  .sh { display: flex; align-items: center; gap: 14px; }
+  .sh .n { flex: none; min-width: 56px; height: 56px; padding: 0 8px; border-radius: 14px; border: 3px solid var(--black); background: var(--white); box-shadow: 4px 4px 0 var(--blue-200); display: flex; align-items: center; justify-content: center; font-family: 'DM Serif Text', serif; font-size: 32px; }
+  .sh h3 { font-family: 'DM Serif Text', serif; font-weight: 400; font-size: 34px; line-height: 1.1; }
+  .spacer { flex: 1; }
+  .callout { border: 3px solid var(--black); border-radius: 18px; padding: 14px 18px; background: var(--blue-50); box-shadow: 7px 7px 0 var(--blue); }
+  .vs { display: inline-flex; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 50%; border: 3px solid var(--black); background: var(--blue); color: var(--white); font-family: 'DM Serif Text', serif; font-size: 25px; flex: none; }
+  .lab { font-size: 25px; font-weight: 700; line-height: 1.2; text-align: center; }
+  .pop-in { opacity: 0; transform: scale(.4); }
+  .slide.active .pop-in { animation: popin2 .5s cubic-bezier(.3,1.6,.5,1) forwards; }
+  @keyframes popin2 { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
+
+  .help { position: relative; display: flex; gap: 12px; padding-right: 110px; }
+  .hbtn { font: inherit; font-size: 16px; font-weight: 700; padding: 9px 16px; border-radius: 999px; border: 2.5px solid var(--black); background: var(--white); cursor: pointer; }
+  .hbtn[aria-expanded="true"] { background: var(--black); color: var(--white); }
+  .pop { position: absolute; left: 0; right: 110px; bottom: calc(100% + 10px); display: grid; grid-template-columns: 34px 1fr; gap: 10px; padding: 12px 16px; border-radius: 14px; font-size: 25px; line-height: 1.38; background: var(--white); opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .25s, transform .25s; box-shadow: 0 8px 24px rgba(0,0,0,.15); z-index: 4; }
+  .pop.check { border: 3px solid var(--black); } .pop.stuck { border: 3px dashed var(--black); }
+  .pop.show { opacity: 1; transform: none; pointer-events: auto; }
+
+  .slide, .page { font-size: 25px; line-height: 1.42; }
+  .tplbtn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: var(--white); border: 2.5px solid var(--black); color: var(--black); font-size: 16px; font-weight: 800; text-decoration: none; box-shadow: 0 3px 0 var(--blue); white-space: nowrap; }
+  .tplbtn:hover { background: var(--black); color: var(--white); }
+  .tplbtn:hover svg path, .tplbtn:hover svg line { stroke: var(--white); }
+  .s1 { display: flex; flex-direction: column; justify-content: center; gap: 16px; padding-bottom: 30px; }
+  .art { display: flex; justify-content: center; align-items: center; margin-right: 104px; }
+  .art svg { max-height: 150px; width: auto; max-width: 100%; }
+  .check { display: grid; grid-template-columns: 34px 1fr; gap: 10px; padding: 12px 16px; border: 3px solid var(--black); border-radius: 14px; font-size: 25px; line-height: 1.38; background: var(--blue-50); }
+  .where { align-self: flex-start; font-size: 25px; font-weight: 700; padding: 4px 14px; border-radius: 999px; border: 2.5px solid var(--black); background: var(--blue-50); color: var(--blue); }
+  .bul { display: flex; flex-direction: column; gap: 8px; margin-right: 104px; }
+  .bul li { list-style: none; position: relative; padding-left: 34px; line-height: 1.32; }
+  .bul li::before { content: ''; position: absolute; left: 6px; top: 12px; width: 13px; height: 13px; border-radius: 4px; background: var(--blue); border: 2px solid var(--black); }
+  .quote { border-left: 8px solid var(--blue); padding: 6px 0 6px 20px; margin-right: 104px; font-family: 'DM Serif Text', serif; font-size: 34px; line-height: 1.2; }
+  .attr { font-size: 25px; margin-right: 104px; }
+  .tabs3 { display: flex; flex-wrap: wrap; gap: 10px; margin-right: 104px; }
+  .tab3 { font: inherit; font-size: 25px; font-weight: 800; padding: 6px 16px; border-radius: 999px; border: 3px solid var(--black); background: var(--white); cursor: pointer; }
+  .tab3[aria-selected="true"] { background: var(--blue); color: var(--white); }
+  .pane3 { display: none; } .pane3.on { display: flex; }
+  .card3 { flex-direction: column; gap: 10px; border: 3px solid var(--black); border-radius: 18px; padding: 12px 16px; background: var(--blue-50); box-shadow: 7px 7px 0 var(--blue); margin-right: 104px; }
+  .fld b { display: block; font-size: 25px; font-weight: 800; color: var(--blue); line-height: 1.2; }
+  .fld span { line-height: 1.32; }
+  .bubble { border: 3px solid var(--black); border-radius: 18px 18px 18px 4px; padding: 12px 16px; background: var(--blue-50); font-style: italic; font-size: 25px; line-height: 1.4; margin-right: 104px; }
+  .copy[aria-pressed="true"] { background: var(--blue); color: var(--white); }
+  .copyrow { display: flex; gap: 12px; align-items: center; }
+  .tb { border-collapse: separate; border-spacing: 0; margin-right: 104px; width: calc(100% - 104px); }
+  .tb th, .tb td { border: 2.5px solid var(--black); padding: 8px 10px; font-size: 25px; line-height: 1.25; text-align: left; vertical-align: top; }
+  .tb th { background: var(--blue-50); } .tb th.new { background: var(--blue); color: var(--white); }
+  .ppl { display: flex; justify-content: center; gap: 22px; margin-right: 104px; }
+  .ppl svg { height: 150px; width: auto; }
+  .ppl .bub { opacity: 0; transform: scale(.3); transform-origin: 50% 80%; }
+  .slide.active .ppl .bub { animation: popin2 .5s cubic-bezier(.3,1.6,.5,1) forwards; }
+  .slide.active .ppl .pp:nth-child(1) .bub { animation-delay: .5s; } .slide.active .ppl .pp:nth-child(2) .bub { animation-delay: .8s; } .slide.active .ppl .pp:nth-child(3) .bub { animation-delay: 1.1s; } .slide.active .ppl .pp:nth-child(4) .bub { animation-delay: 2.4s; }
+  .ai-line { font-size: 25px; line-height: 1.38; margin-right: 104px; }
+
+  .op { display: flex; gap: 22px; padding-bottom: 30px; }
+  .op.top { flex-direction: column; justify-content: center; }
+  .op.bottom { flex-direction: column-reverse; justify-content: center; }
+  .op.left { flex-direction: row-reverse; align-items: center; }
+  .op.right { flex-direction: row; align-items: center; }
+  .op.center { flex-direction: column; justify-content: center; align-items: center; }
+  .op .txt { display: flex; flex-direction: column; gap: 16px; }
+  .op.left .txt, .op.right .txt { flex: 1; min-width: 0; }
+  .op.top .txt, .op.bottom .txt { margin-right: 104px; }
+  .op .stmt { font-size: 44px; line-height: 1.14; }
+  .op .stmt.long { font-size: 38px; }
+  .scene { position: relative; flex: none; }
+  .op.top .scene, .op.bottom .scene { align-self: center; margin-right: 104px; }
+  .hookrest { margin-right: 0; }
+  .u { position: absolute; }
+  @keyframes p_pop { from { opacity: 0; transform: scale(.2); } to { opacity: 1; transform: scale(1); } }
+  @keyframes p_up { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
+  @keyframes p_fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes p_draw { to { stroke-dashoffset: 0; } }
+  @keyframes p_bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  @keyframes p_stamp { 0% { opacity: 0; transform: scale(2.4) rotate(-14deg); } 60% { opacity: 1; transform: scale(.9) rotate(-6deg); } 100% { opacity: 1; transform: scale(1) rotate(-6deg); } }
+  @keyframes p_shake { 0%,100% { transform: translate(0,0) rotate(0); } 20% { transform: translate(-5px,2px) rotate(-3deg); } 40% { transform: translate(5px,-2px) rotate(3deg); } 60% { transform: translate(-4px,1px) rotate(-2deg); } 80% { transform: translate(3px,-1px) rotate(2deg); } }
+
+  .sl { padding: 66px 40px 26px; }
+  .q-col { display: flex; flex-direction: column; gap: 12px; }
+  .q-col p { line-height: 1.36; }
+  .q-pad { margin-right: 104px; }
+  .q-chip { align-self: flex-start; font-family: 'DM Serif Text', serif; font-size: 30px; line-height: 1.1; padding: 8px 18px; border: 3px solid var(--black); border-radius: 12px; background: var(--blue-50); box-shadow: 6px 6px 0 var(--blue); opacity: 0; transform: translateY(-50px) rotate(-3deg); transition: opacity .3s ease .1s, transform .55s cubic-bezier(.3,1.5,.5,1) .1s; }
+  .slide.active .q-chip { opacity: 1; transform: rotate(-1deg); }
+  .q-tag { align-self: flex-start; font-size: 25px; font-weight: 700; padding: 3px 14px; border-radius: 999px; border: 2.5px solid var(--black); background: var(--blue-50); color: var(--blue); }
+  .q-grid { display: grid; gap: 20px; align-items: center; }
+  .q-qt { border-left: 8px solid var(--blue); padding: 2px 0 2px 16px; font-family: 'DM Serif Text', serif; font-size: 32px; line-height: 1.18; }
+  .q-qt b { color: var(--blue); font-weight: 400; }
+  .q-tick { display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: start; }
+  .q-tick .ic { font-size: 30px; line-height: 1.15; opacity: 0; } .slide.active .q-tick .ic { animation: p_stamp .4s ease forwards; }
+  .q-tick span:last-child { line-height: 1.3; }
+  .q-strike { position: relative; display: inline-block; }
+  .q-strike::after { content: ''; position: absolute; left: -4px; right: -4px; top: 52%; height: 5px; background: var(--black); transform: scaleX(0); transform-origin: left; }
+  .slide.active .q-strike::after { animation: q_strike .4s ease forwards; animation-delay: inherit; }
+  @keyframes q_strike { to { transform: scaleX(1); } }
+  .q-bub { border: 3px solid var(--black); border-radius: 18px 18px 18px 4px; padding: 6px 14px; background: var(--white); line-height: 1.25; }
+  .q-bub.v { background: var(--blue-50); }
+  .q-k { font-size: 25px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--blue); }
+  @keyframes q_on { to { opacity: 1; } } @keyframes q_off { to { opacity: 0; } }
+  .slide.tt { gap: 6px !important; padding-top: 62px !important; padding-bottom: 14px !important; } .tt p, .tt li { line-height: 1.3; } .tt .bul { gap: 2px; }
+  @keyframes q_pulse { 0% { box-shadow: 0 0 0 0 rgba(0,87,184,.55); } 100% { box-shadow: 0 0 0 26px rgba(0,87,184,0); } }
+
+  .blinks { display: flex; flex-wrap: wrap; gap: 12px; margin-right: 104px; }
+  .blink { display: inline-flex; align-items: center; padding: 6px 16px; border: 3px solid #000; border-radius: 999px; background: #E8F3FA; color: #000; font-weight: 700; font-size: 25px; text-decoration: none; box-shadow: 0 4px 0 #0057B8; }
+  .blink:hover { background: #0057B8; color: #FFF; }
+
+  .slide b { font-weight: 700; }
+  .stmt b { color: #0057B8; }
+  .tag { align-self: flex-start; font-size: 25px; font-weight: 700; padding: 2px 14px; border-radius: 999px; border: 2.5px solid #000; background: #E8F3FA; margin-right: 104px; }
+  .title-card { font-size: 32px; }
+  .lab { display: inline-block; font-weight: 800; padding: 0 10px; border: 2.5px solid #000; border-radius: 999px; background: #E8F3FA; line-height: 1.3; }
+  .lab.ai { background: #0057B8; color: #FFF; }
+  .slide.col { gap: 12px; }
+  .sh { margin-right: 104px; } .sh h3 { flex: 1; min-width: 0; font-size: 32px; }
+  .sh .lbh { flex: none; font-size: 25px; font-weight: 800; padding: 2px 12px; border: 2.5px solid #000; border-radius: 999px; background: #E8F3FA; white-space: nowrap; }
+  .sh .lbh.ai { background: #0057B8; color: #FFF; }
+  .sh .pt { flex: none; font-size: 25px; font-weight: 700; color: #0057B8; border: 2.5px solid #0057B8; border-radius: 999px; padding: 0 12px; white-space: nowrap; }
+  .bul li { line-height: 1.3; }
+  .soon { display: flex; align-items: center; gap: 10px; padding: 6px 16px; border: 3px dashed #000; border-radius: 14px; background: #FFF; font-family: 'DM Serif Text', serif; font-size: 26px; line-height: 1.1; }
+  .soon .k { font-family: 'Inter', sans-serif; font-size: 25px; font-weight: 800; color: #0057B8; }
+  .rows { display: flex; flex-direction: column; gap: 10px; margin-right: 104px; }
+  /* sideways post log (posts across, fields down), as in W17 */
+  .lg { border-collapse: separate; border-spacing: 0; width: 100%; table-layout: fixed; }
+  .lg th, .lg td { border: 2px solid #000; padding: 2px 7px; font-size: 25px; line-height: 1.16; text-align: left; vertical-align: top; overflow-wrap: normal; hyphens: none; }
+  .lg th { background: #E8F3FA; width: 196px; } .lg th.pn { width: auto; text-align: center; font-family: 'DM Serif Text', serif; font-weight: 400; font-size: 28px; }
+  .lg td.r { text-align: right; } .lg td.top { background: #0057B8; color: #FFF; font-weight: 800; }
+  .lgset { display: flex; flex-direction: column; gap: 8px; }
+  .lgtop { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .lgset .lgp { display: none; } .lgset .lgp.on { display: block; }
+  .lgtg { display: flex; gap: 8px; }
+  .lgt { font: inherit; font-size: 16px; font-weight: 700; padding: 6px 14px; border-radius: 999px; border: 2px solid #000; background: #FFF; cursor: pointer; }
+  .lgt[aria-pressed="true"] { background: #000; color: #FFF; }
+  .lgpop { position: absolute; left: 24px; right: 24px; top: 64px; bottom: 76px; display: flex !important; flex-direction: column; gap: 8px; padding: 12px 16px; border: 3px solid #000 !important; border-radius: 16px; background: #FFF; box-shadow: 0 10px 30px rgba(0,0,0,.22); z-index: 9; overflow: hidden; }
+  .help .hbtn.lgb { margin-left: auto; }
+  /* verdict cards */
+  .vc { position: relative; display: grid; grid-template-columns: 150px 1fr; gap: 4px 14px; align-items: start; border: 3px solid #000; border-radius: 14px; padding: 14px 14px 6px; background: #FFF; box-shadow: 5px 5px 0 #8DC8E8; }
+  .vc .pn { font-family: 'DM Serif Text', serif; font-size: 28px; line-height: 1.15; }
+  .vc .bd p { font-size: 25px; line-height: 1.22; } .vc .k { font-weight: 800; color: #0057B8; }
+  .vc .vd { position: absolute; right: 14px; top: -18px; font-size: 25px; font-weight: 800; padding: 2px 10px; border: 3px solid #000; border-radius: 10px; background: #E8F3FA; white-space: nowrap; transform: rotate(-4deg); }
+  .vc .vd.ok { background: #0057B8; color: #FFF; }
+
+  .qtag { align-self: flex-start; font-size: 25px; font-weight: 700; padding: 2px 14px; border-radius: 999px; border: 2.5px solid #000; background: #E8F3FA; }
+  .bq { border-left: 8px solid #0057B8; padding: 4px 0 4px 20px; margin-right: 104px; font-family: 'DM Serif Text', serif; font-size: 30px; line-height: 1.22; }
+  .bq i { font-style: italic; }
+  .who { font-size: 25px; margin-right: 104px; }
+  .vcap { font-size: 25px; line-height: 1.3; margin-right: 104px; }
+  .vcap i { font-style: italic; }
+
+  /* the running mini house in the right gutter */
+  .mh-mini { position: absolute; right: 22px; top: 76px; width: 76px; height: auto; z-index: 2; }
+  .mh-mini .p { fill: #FFF; stroke: #E4E4E4; stroke-width: 3; }
+  .mh-mini .p.wip { fill: #E8F3FA; stroke: #0057B8; stroke-dasharray: 5 4; }
+  .slide.active .mh-mini .p.wip { animation: mh_wip 1.4s ease-in-out infinite; }
+  @keyframes mh_wip { 50% { fill: #8DC8E8; } }
+  .mh-mini .p.done { fill: #0057B8; stroke: #000; }
+  .mh-mini .p.new { fill: #0057B8; stroke: #000; opacity: 0; transform-box: fill-box; transform-origin: center bottom; }
+  .slide.active .mh-mini .p.new { animation: p_pop .5s cubic-bezier(.3,1.7,.5,1) forwards; animation-delay: inherit; }
+
+  /* s1 opener: the megaphone turns round */
+  .mh-o { display: flex; flex-direction: column; gap: 16px; padding-bottom: 30px; }
+  .mh-o .stmt { font-size: 44px; margin-right: 104px; }
+  .mh-st { position: relative; height: 230px; margin-right: 104px; }
+  .mh-st .bd { position: absolute; left: 0; top: 40px; opacity: 0; }
+  .mh-o.active .mh-st .bd { animation: p_pop .4s cubic-bezier(.3,1.7,.5,1) .5s forwards, mh_dim .6s ease 3.1s forwards; }
+  @keyframes mh_dim { to { opacity: .35; filter: grayscale(1); } }
+  .mh-st .pc { position: absolute; right: 0; top: 10px; display: flex; align-items: center; justify-content: center; width: 170px; height: 200px; border: 4px solid #000; border-radius: 18px; background: #FFF; opacity: 0; }
+  .mh-o.active .mh-st .pc { animation: p_up .45s ease .8s forwards, mh_glow .7s ease 3.6s forwards; }
+  @keyframes mh_glow { to { opacity: 1; background: #E8F3FA; box-shadow: 8px 8px 0 #0057B8; } }
+  .mh-st .ht { position: absolute; right: -18px; top: -14px; opacity: 0; z-index: 2; }
+  .mh-o.active .mh-st .ht { animation: p_pop .45s cubic-bezier(.3,1.8,.5,1) 3.9s forwards; }
+  .mh-mg { position: absolute; left: 50%; top: 40px; width: 200px; margin-left: -100px; transform-origin: 100px 75px; transform: scaleX(-1); }
+  .mh-o.active .mh-mg { animation: mh_turn .9s cubic-bezier(.5,-0.4,.4,1.5) 2.3s forwards; }
+  @keyframes mh_turn { 0% { transform: scaleX(-1); } 40% { transform: scaleX(-1) rotate(-12deg); } 100% { transform: scaleX(1); } }
+  .mh-mg .wv { opacity: 0; } .mh-o.active .mh-mg .wv { animation: mh_wave 1s ease-out infinite; animation-delay: inherit; }
+  @keyframes mh_wave { 0% { opacity: 0; transform: translateX(0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateX(26px); } }
+  .mh-o .sn { display: flex; gap: 14px; flex-wrap: wrap; margin-right: 104px; transition-delay: 4.4s; }
+
+  /* s2: three tests */
+  .mh-2 { display: flex; flex-direction: column; gap: 14px; }
+  .mh-2 > * { margin-right: 104px; }
+  .mh-ts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .mh-ts span { position: relative; display: block; padding: 34px 14px 14px; border: 3px solid #000; border-radius: 14px; background: #FFF; line-height: 1.25; opacity: 0; }
+  .mh-2.active .mh-ts span { animation: p_up .45s ease forwards; animation-delay: inherit; }
+  .mh-ts span em { position: absolute; left: 12px; top: -20px; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 3px solid #000; border-radius: 50%; background: #0057B8; color: #FFF; font-style: normal; font-family: 'DM Serif Text', serif; font-size: 26px; }
+  .mh-2 .lang { padding: 10px 16px; border: 3px dashed #000; border-radius: 14px; background: #E8F3FA; line-height: 1.3; }
+
+  /* s3–s5: one row per beat */
+  .mh-r { display: flex; flex-direction: column; gap: 10px; }
+  .mh-r > * { margin-right: 104px; }
+  .mh-r .cnt { align-self: flex-start; font-size: 25px; font-weight: 800; color: #0057B8; }
+  .mh-cmp { display: grid; grid-template-columns: 1fr 56px 1fr; gap: 10px; align-items: stretch; }
+  .mh-cd { display: flex; flex-direction: column; gap: 6px; padding: 10px 14px; border: 3px solid #000; border-radius: 14px; background: #FFF; }
+  .mh-cd .k { font-size: 25px; font-weight: 800; color: #0057B8; }
+  .mh-cd p { font-family: 'DM Serif Text', serif; font-size: 28px; line-height: 1.2; }
+  .mh-cd.no { opacity: 0; } .mh-r.active .mh-cd.no { animation: p_up .45s ease .5s forwards; }
+  .mh-cd.no p { position: relative; }
+  .mh-cd.no p::after { content: ''; position: absolute; left: -4px; right: -4px; top: 50%; height: 5px; background: #000; transform: scaleX(0); transform-origin: left; }
+  .mh-r.active .mh-cd.no p::after { animation: q_strike .45s ease 1.6s forwards; }
+  .mh-r.active .mh-cd.no { animation: p_up .45s ease .5s forwards, mh_grey .4s ease 1.6s forwards; }
+  @keyframes mh_grey { from { opacity: 1; } to { opacity: 1; background: #E4E4E4; } }
+  .mh-cd.yes { background: #E8F3FA; box-shadow: 6px 6px 0 #0057B8; opacity: 0; }
+  .mh-r.active .mh-cd.yes { animation: p_pop .45s cubic-bezier(.3,1.5,.5,1) 2.2s forwards; }
+  .mh-cmp .ar { align-self: center; } .mh-cmp .ar path { stroke-dasharray: 70; stroke-dashoffset: 70; } .mh-r.active .mh-cmp .ar path { animation: p_draw .4s ease 1.9s forwards; }
+  .mh-ch { align-self: center; display: flex; align-items: center; gap: 12px; padding: 8px 18px; border: 4px solid #000; border-radius: 14px; background: #FFF; opacity: 0; }
+  .mh-ch .k { font-size: 25px; font-weight: 800; color: #0057B8; }
+  .mh-ch b { font-family: 'DM Serif Text', serif; font-weight: 400; font-size: 32px; line-height: 1.1; }
+  .mh-r.active .mh-ch { animation: p_stamp .5s ease 2.9s forwards; }
+  .mh-r.last .mh-ch { border-width: 5px; box-shadow: 8px 8px 0 #0057B8; }
+  .mh-r.last.active .mh-cd.no { animation: p_up .45s ease .5s forwards, p_shake .5s ease 1.1s, mh_grey .4s ease 1.6s forwards; }
+
+  /* s6: the turn */
+  .mh-6 { display: flex; flex-direction: column; gap: 14px; }
+  .mh-6 > * { margin-right: 104px; }
+  .mh-6 .stmt { font-size: 40px; transition-delay: 1.6s; }
+  .mh-6 .af { transition-delay: 2.4s; }
+
+  /* s7–s10: proof */
+  .mh-7 { display: flex; flex-direction: column; gap: 16px; }
+  .mh-7 > * { margin-right: 104px; }
+  .mh-pl { display: flex; justify-content: center; align-items: flex-end; gap: 40px; height: 210px; }
+  .mh-pl .pi { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .mh-pl .pi i { display: block; width: 70px; border: 4px solid #000; border-radius: 6px 6px 0 0; background: #8DC8E8; transform: scaleY(0); transform-origin: bottom; }
+  .mh-7.active .mh-pl .pi i { animation: mh_rise .6s cubic-bezier(.3,1.3,.5,1) forwards; animation-delay: inherit; }
+  @keyframes mh_rise { to { transform: scaleY(1); } }
+  .mh-pl .pi b { font-size: 25px; font-weight: 800; opacity: 0; } .mh-7.active .mh-pl .pi b { animation: p_fade .3s ease forwards; animation-delay: inherit; }
+  .mh-8 { display: flex; flex-direction: column; gap: 10px; }
+  .mh-kd { display: grid; grid-template-columns: 54px 180px 1fr; gap: 6px 14px; align-items: start; padding: 10px 14px; margin-right: 104px; border: 3px solid #000; border-radius: 14px; background: #FFF; opacity: 0; }
+  .mh-8.active .mh-kd { animation: p_up .45s ease forwards; animation-delay: inherit; }
+  .mh-kd .ic { grid-row: span 2; }
+  .mh-kd b { font-family: 'DM Serif Text', serif; font-weight: 400; font-size: 28px; line-height: 1.1; }
+  .mh-kd .ex { line-height: 1.25; } .mh-kd .so { grid-column: 2 / 4; line-height: 1.25; color: #000; }
+  .mh-kd .so em { font-style: normal; font-weight: 800; color: #0057B8; }
+  .mh-pf { display: flex; flex-direction: column; gap: 10px; }
+  .mh-pf > * { margin-right: 104px; }
+  .mh-pr { display: grid; grid-template-columns: 1fr 44px 1fr; gap: 8px; align-items: center; }
+  .mh-pr .c { padding: 8px 12px; border: 3px solid #000; border-radius: 12px; background: #FFF; line-height: 1.25; opacity: 0; }
+  .mh-pf.active .mh-pr .c { animation: p_up .45s ease forwards; animation-delay: inherit; }
+  .mh-pr .c.no { position: relative; }
+  .mh-pf.active .mh-pr .c.no { animation: p_up .45s ease forwards, mh_grey .4s ease forwards; animation-delay: inherit, var(--g); }
+  .mh-pr .c.yes { background: #E8F3FA; }
+  .mh-pr .ar path { stroke-dasharray: 60; stroke-dashoffset: 60; } .mh-pf.active .mh-pr .ar path { animation: p_draw .35s ease forwards; animation-delay: inherit; }
+  .mh-pf .hd { display: grid; grid-template-columns: 1fr 44px 1fr; gap: 8px; } .mh-pf .hd span { font-size: 25px; font-weight: 800; color: #0057B8; }
+  .mh-pf .stmt { font-size: 34px; }
+  .mh-cl { justify-content: center; gap: 22px; padding-bottom: 40px; } .mh-cl p { font-size: 28px; line-height: 1.35; }
+
+  /* s11–s13: one ask */
+  .mh-11 { display: flex; flex-direction: column; gap: 16px; }
+  .mh-11 > * { margin-right: 104px; }
+  .mh-dr { align-self: center; display: flex; align-items: flex-end; gap: 30px; }
+  .mh-dr .door { position: relative; width: 120px; height: 170px; border: 5px solid #000; border-radius: 60px 60px 0 0; background: #E8F3FA; overflow: hidden; }
+  .mh-dr .door i { position: absolute; inset: 0; background: #0057B8; transform-origin: left; }
+  .mh-11.active .mh-dr .door i { animation: mh_door 1s ease 1.6s forwards; }
+  @keyframes mh_door { to { transform: perspective(300px) rotateY(-70deg); } }
+  .mh-12 { display: flex; flex-direction: column; gap: 8px; }
+  .mh-gt { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-right: 104px; }
+  .mh-gt .hd { grid-column: 1 / 3; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 25px; line-height: 1.2; }
+  .mh-gt .hd b { font-family: 'DM Serif Text', serif; font-weight: 400; font-size: 27px; } .mh-gt .hd .cta { font-weight: 700; color: #0057B8; }
+  .mh-gt .rw { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border: 3px solid #000; border-radius: 12px; background: #FFF; line-height: 1.2; opacity: 0; }
+  .mh-12.active .mh-gt .rw { animation: p_up .4s ease forwards; animation-delay: inherit; }
+  .mh-gt .rw b { font-family: 'DM Serif Text', serif; font-weight: 400; font-size: 27px; line-height: 1.1; }
+  .mh-gt .rw .cta { font-weight: 700; color: #0057B8; }
+
+  /* s14: the whole house (replaces p2-message-house) */
+  .mh-14 { display: flex; flex-direction: column; gap: 6px; }
+  .mh-hs { position: relative; align-self: center; width: 640px; max-width: calc(100% - 104px); margin-right: 104px; display: flex; flex-direction: column; }
+  .mh-rf { position: relative; height: 128px; opacity: 0; transform: translateY(-80px); }
+  .mh-14.active .mh-rf { animation: mh_drop .55s cubic-bezier(.3,1.5,.5,1) .3s forwards; }
+  @keyframes mh_drop { to { opacity: 1; transform: none; } }
+  .mh-rf svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .mh-rf span { position: absolute; left: 22%; right: 22%; bottom: 10px; text-align: center; font-family: 'DM Serif Text', serif; font-size: 27px; line-height: 1.1; color: #FFF; }
+  .mh-cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 26px; padding: 0 34px; }
+  .mh-cols .pc { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px; border: 4px solid #000; border-top: 0; background: #E8F3FA; text-align: center; transform: scaleY(0); transform-origin: top; }
+  .mh-14.active .mh-cols .pc { animation: mh_rise2 .5s cubic-bezier(.3,1.3,.5,1) forwards; animation-delay: inherit; }
+  @keyframes mh_rise2 { to { transform: scaleY(1); } }
+  .mh-cols .pc b { font-weight: 800; font-size: 25px; line-height: 1.15; }
+  .mh-cols .pc span { font-size: 25px; line-height: 1.15; }
+  .mh-base { height: 14px; margin: 0 10px; border: 4px solid #000; border-radius: 4px; background: #8DC8E8; }
+  .mh-dor { align-self: center; margin-top: -4px; padding: 8px 20px; max-width: 440px; border: 4px solid #000; border-top: 0; border-radius: 0 0 18px 18px; background: #0057B8; color: #FFF; text-align: center; font-family: 'DM Serif Text', serif; font-size: 26px; line-height: 1.12; opacity: 0; transform: translateY(30px); }
+  .mh-14.active .mh-dor { animation: mh_drop .5s cubic-bezier(.3,1.5,.5,1) 2.2s forwards; }
+  .mh-14 .stmt { font-size: 32px; margin-right: 104px; transition-delay: 2.9s; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important; transition-delay: 0s !important; }
+  }
+</style>
+</head>
+<body>
+<div class="canvas" id="canvas">
+
+  <div class="topbar">
+    <div class="topleft">
+      <button class="back hidden" id="back" type="button" aria-label="Previous slide">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="dots" id="dots" aria-hidden="true"></div>
+    </div>
+    <div class="topright">
+      <button class="restart" id="restart" type="button">↺ Start over</button>
+    </div>
+  </div>
+<section class="slide mh-o active" aria-live="polite" data-hand="5000"><p class="stmt slam">It answers the thing they care about, not the thing you want to say.</p><div class="mh-st" aria-hidden="true"><span class="bd"><svg class="" viewBox="0 0 40 40" style="height:120px;width:auto" aria-hidden="true"><path d="M20 3 L25 15 L38 15.5 L28 24 L31.5 37 L20 29.5 L8.5 37 L12 24 L2 15.5 L15 15 Z" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round"/></svg></span><svg class="mh-mg" viewBox="0 0 200 150" aria-hidden="true"><g><rect x="30" y="58" width="34" height="34" rx="4" fill="#FFF" stroke="#000" stroke-width="4"/><path d="M64 58 L136 22 V128 L64 92 Z" fill="#0057B8" stroke="#000" stroke-width="4" stroke-linejoin="round"/><rect x="40" y="92" width="16" height="34" rx="4" fill="#FFF" stroke="#000" stroke-width="4"/><path class="wv" style="animation-delay:0.20s" d="M150 50 q16 25 0 50" transform="translate(0 25)" fill="none" stroke="#0057B8" stroke-width="5" stroke-linecap="round"/><path class="wv" style="animation-delay:0.45s" d="M164 42 q16 25 0 50" transform="translate(0 25)" fill="none" stroke="#0057B8" stroke-width="5" stroke-linecap="round"/><path class="wv" style="animation-delay:0.70s" d="M178 34 q16 25 0 50" transform="translate(0 25)" fill="none" stroke="#0057B8" stroke-width="5" stroke-linecap="round"/></g></svg><span class="pc"><svg class="" viewBox="0 0 60 80" style="height:130px;width:auto" aria-hidden="true"><circle cx="30" cy="20" r="14" fill="#FFF" stroke="#000" stroke-width="4"/><path d="M6 78 q0-30 24-30 q24 0 24 30 z" fill="#FFF" stroke="#000" stroke-width="4" stroke-linejoin="round"/></svg></span><span class="ht"><svg viewBox="0 0 60 60" style="height:64px;width:64px" aria-hidden="true"><path d="M30 52 C8 38 4 22 14 13 C21 7 28 11 30 17 C32 11 39 7 46 13 C56 22 52 38 30 52 Z" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span></div><div class="sn auto"><div class="soon"><svg class="" viewBox="0 0 40 40" style="height:30px;width:auto" aria-hidden="true"><path d="M20 3 L25 15 L38 15.5 L28 24 L31.5 37 L20 29.5 L8.5 37 L12 24 L2 15.5 L15 15 Z" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round"/></svg><span class="k">Coming up</span>Proof Anyone Can Check</div><div class="soon"><svg class="" viewBox="0 0 40 40" style="height:30px;width:auto" aria-hidden="true"><path d="M20 3 L25 15 L38 15.5 L28 24 L31.5 37 L20 29.5 L8.5 37 L12 24 L2 15.5 L15 15 Z" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round"/></svg><span class="k">Coming up</span>One Ask, and It&#39;s Your Goal&#39;s</div></div></section><section class="slide mh-2" data-hand="3400"><svg class="mh-mini" viewBox="0 0 80 100" aria-hidden="true"><polygon class="p wip" style="animation-delay:1.0s" points="4,40 40,6 76,40"/><rect class="p" style="animation-delay:1.0s" x="10" y="46" width="14" height="40"/><rect class="p" style="animation-delay:1.0s" x="33" y="46" width="14" height="18"/><rect class="p" style="animation-delay:1.0s" x="56" y="46" width="14" height="40"/><rect class="p" style="animation-delay:1.0s" x="30" y="68" width="20" height="26" rx="9"/><rect x="4" y="88" width="72" height="8" rx="2" fill="#FFF" stroke="#000" stroke-width="2.5"/></svg><p class="auto">Three tests:</p><div class="mh-ts"><span style="animation-delay:0.6s"><em>1</em><b>One sentence,</b> with no "and also."</span><span style="animation-delay:1.0s"><em>2</em><b>About them,</b> not about Make-A-Wish.</span><span style="animation-delay:1.4s"><em>3</em><b>True to the client,</b> in its voice.</span></div><p class="lang auto d4">📌 <b>Which language?</b> Write your messages in the language your country's account has used in its past posts. Your Discovery Report's post log shows it.</p></section><section class="slide mh-r" data-hand="3500"><svg class="mh-mini" viewBox="0 0 80 100" aria-hidden="true"><polygon class="p wip" style="animation-delay:1.0s" points="4,40 40,6 76,40"/><rect class="p" style="animation-delay:1.0s" x="10" y="46" width="14" height="40"/><rect class="p" style="animation-delay:1.0s" x="33" y="46" width="14" height="18"/><rect class="p" style="animation-delay:1.0s" x="56" y="46" width="14" height="40"/><rect class="p" style="animation-delay:1.0s" x="30" y="68" width="20" height="26" rx="9"/><rect x="4" y="88" width="72" height="8" rx="2" fill="#FFF" stroke="#000" stroke-width="2.5"/></svg><span class="tag auto">📌 <i>Illustrative: example messages written for a Convert to action campaign aimed at donors. They aren't Make-A-Wish's real messages.</i></span><span class="cnt auto">1 of 3</span><div class="mh-cmp"><div class="mh-cd no"><span class="k">Not like this</span><p>"Make-A-Wish grants wishes, supports families, works with hospitals and needs your help."</p></div><svg class="ar" viewBox="0 0 56 30" aria-hidden="true"><path d="M4 15 H48 M38 5 L50 15 L38 25" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="mh-cd yes"><span class="k">Like this</span><p>"A gift like yours gives a child with a critical illness a day to look forward to."</p></div></div><div class="mh-ch"><span class="k">What changed</span><b>Four ideas became one</b></div></section><section class="slide mh-r" data-hand="3500"><svg class="mh-mini" viewBox="0 0 80 100" aria-hidden="true"><polygon class="p wip" style="animation-delay:1.0s" points="4,40 40,6 76,40"/><rect class="p" style="animation-delay:1.0s" x="10" y="46" width="14" height="40"/><rect class="p" style="animation-delay:1.0s" x="33" y="46" width="14" height="18"/><rect class="p" style="animation-delay:1.0s" x="56" y="46" width="14" height="40"/><rect class="p" style="animation-delay:1.0s" x="30" y="68" width="20" height="26" rx="9"/><rect x="4" y="88" width="72" height="8" rx="2" fill="#FFF" stroke="#000" stroke-width="2.5"/></svg><span class="tag auto">📌 <i>Illustrative: example messages written for a Convert to action campaign aimed at donors. They aren't Make-A-Wish's real messages.</i></span><span class="cnt auto">2 of 3</span><div class="mh-cmp"><div class="mh-cd no"><span class="k">Not like this</span><p>"We believe in the power of wishes."</p></div><svg class="ar" viewBox="0 0 56 30" aria-hidden="true"><path d="M4 15 H48 M38 5 L50 15 L38 25" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="mh-cd yes"><span class="k">Like this</span><p>"A gift like yours gives a child with a critical illness a day to look forward to."</p></div></div><div class="mh-ch"><span class="k">What changed</span><b>It's about what the donor's gift does, not about what Make-A-Wish believes</b></div></section><section class="slide mh-r last" data-hand="3500"><svg class="mh-mini" viewBox="0 0 80 100" aria-hidden="true"><polygon class="p wip" style="animation-delay:1.0s" points="4,40 40,6 76,40"/><rect class="p" style="animation-delay:1.0s" x="10" y="46" width="14" height="40"/><rect class="p" style="animation-delay:1.0s" x="33" y="46" width="14" height="18"/><rect class="p" style="animation-delay:1.0s" x="56" y="46" width="14" height="40"/><rect class="p" style="animation-delay:1.0s" x="30" y="68" width="20" height="26" rx="9"/><rect x="4" y="88" width="72" height="8" rx="2" fill="#FFF" stroke="#000" stroke-width="2.5"/></svg><span class="tag auto">📌 <i>Illustrative: example messages written for a Convert to action campaign aimed at donors. They aren't Make-A-Wish's real messages.</i></span><span class="cnt auto">3 of 3</span><div class="mh-cmp"><div class="mh-cd no"><span class="k">Not like this</span><p>"Give a dying child their last wish."</p></div><svg class="ar" viewBox="0 0 56 30" aria-hidden="true"><path d="M4 15 H48 M38 5 L50 15 L38 25" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="mh-cd yes"><span class="k">Like this</span><p>"A gift like yours gives a child with a critical illness a day to look forward to."</p></div></div><div class="mh-ch"><span class="k">What changed</span><b>It's no longer false</b></div></section><section class="slide mh-6" data-hand="3600"><svg class="mh-mini" viewBox="0 0 80 100" aria-hidden="true"><polygon class="p new" style="animation-delay:2.0s" points="4,40 40,6 76,40"/><rect class="p" style="animation-delay:2.0s" x="10" y="46" width="14" height="40"/><rect class="p" style="animation-delay:2.0s" x="33" y="46" width="14" height="18"/><rect class="p" style="animation-delay:2.0s" x="56" y="46" width="14" height="40"/><rect class="p" style="animation-delay:2.0s" x="30" y="68" width="20" height="26" rx="9"/><rect x="4" y="88" width="72" height="8" rx="2" fill="#FFF" stroke="#000" stroke-width="2.5"/></svg><p class="auto">That last row is the one to remember. 📌 <b>For those who don't remember:</b> in Know About the Client, Make-A-Wish's FAQ said <i>"a child does not have to be terminally ill,"</i> and its voice puts <b>the child before the illness</b>: <i>"children with critical illnesses,"</i> never "sick kids."</p><p class="stmt auto"><b>A core message can be catchy and still be wrong for the client.</b></p><p class="af auto">"Last wish" might stop the scroll, and it would tell every family in your country that a wish means the end.</p></section><section class="slide mh-7" data-hand="3200"><svg class="mh-mini" viewBox="0 0 80 100" aria-hidden="true"><polygon class="p done" style="animation-delay:1.0s" points="4,40 40,6 76,40"/><rect class="p wip" style="animation-delay:1.0s" x="10" y="46" width="14" height="40"/><rect class="p wip" style="animation-delay:1.0s" x="33" y="46" width="14" height="18"/><rect class="p wip" style="animation-delay:1.0s" x="56" y="46" width="14" height="40"/><rect class="p" style="animation-delay:1.0s" x="30" y="68" width="20" height="26" rx="9"/><rect x="4" y="88" width="72" height="8" rx="2" fill="#FFF" stroke="#000" stroke-width="2.5"/></svg><span class="title-card">Proof Anyone Can Check</span><p class="auto d1">A core message is a claim. <b>Proof points</b> are why someone should believe it: 2–3 facts, each with a source anyone can open.</p><p class="auto d2">They come in three kinds. Use at least two of them:</p><div class="mh-pl" aria-hidden="false"><span class="pi" style="animation-delay:1.60s"><i style="height:150px"></i><b>A number</b></span><span class="pi" style="animation-delay:1.95s"><i style="height:150px"></i><b>How it works</b></span><span class="pi" style="animation-delay:2.30s"><i style="height:150px"></i><b>A real story</b></span></div></section><section class="slide mh-8" data-hand="2800"><svg class="mh-mini" viewBox="0 0 80 100" aria-hidden="true"><polygon class="p done" style="animation-delay:1.0s" points="4,40 40,6 76,40"/><rect class="p wip" style="animation-delay:1.0s" x="10" y="46" width="14" height="40"/><rect class="p wip" style="animation-delay:1.0s" x="33" y="46" width="14" height="18"/><rect class="p wip" style="animation-delay:1.0s" x="56" y="46" width="14" height="40"/><rect class="p" style="animation-delay:1.0s" x="30" y="68" width="20" height="26" rx="9"/><rect x="4" y="88" width="72" height="8" rx="2" fill="#FFF" stroke="#000" stroke-width="2.5"/></svg><div class="mh-kd" style="animation-delay:0.30s"><span class="ic"><svg viewBox="0 0 60 60" style="height:50px;width:50px" aria-hidden="true"><rect x="4" y="20" width="52" height="20" rx="3" fill="#E8F3FA" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M12 20 V30 M20 20 V27 M28 20 V30 M36 20 V27 M44 20 V30" stroke="#000" stroke-width="3" stroke-linecap="round"/></svg></span><b>A number</b><span class="ex">The network has granted more than 650,000 wishes since 1980</span><span class="so"><em>Source</em> <a href="https://worldwish.org/" target="_blank" rel="noopener">worldwish.org</a></span></div><div class="mh-kd" style="animation-delay:0.75s"><span class="ic"><svg viewBox="0 0 60 60" style="height:50px;width:50px" aria-hidden="true"><circle cx="30" cy="30" r="25" fill="#E8F3FA" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="30" cy="30" rx="10" ry="25" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M5 30 H55 M9 17 H51 M9 43 H51" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span><b>How it works</b><span class="ex">Wishes are for children aged 3 to 17 with a critical illness, and a child doesn't have to be terminally ill</span><span class="so"><em>Source</em> Make-A-Wish International's FAQ</span></div><div class="mh-kd" style="animation-delay:1.20s"><span class="ic"><svg viewBox="0 0 60 60" style="height:50px;width:50px" aria-hidden="true"><path d="M30 52 C8 38 4 22 14 13 C21 7 28 11 30 17 C32 11 39 7 46 13 C56 22 52 38 30 52 Z" fill="#0057B8" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span><b>A real story</b><span class="ex">A family's own words about their child's wish</span><span class="so"><em>Source</em> A story your country's Make-A-Wish has already published, with the family's consent</span></div></section><section class="slide mh-pf" data-hand="3200"><svg class="mh-mini" viewBox="0 0 80 100" aria-hidden="true"><polygon class="p done" style="animation-delay:1.0s" points="4,40 40,6 76,40"/><rect class="p wip" style="animation-delay:1.0s" x="10" y="46" width="14" height="40"/><rect class="p wip" style="animation-delay:1.0s" x="33" y="46" width="14" height="18"/><rect class="p wip" style="animation-delay:1.0s" x="56" y="46" width="14" height="40"/><rect class="p" style="animation-delay:1.0s" x="30" y="68" width="20" height="26" rx="9"/><rect x="4" y="88" width="72" height="8" rx="2" fill="#FFF" stroke="#000" stroke-width="2.5"/></svg><p class="auto">You've seen these facts before, so they don't need new research. For your own campaign, look on your country's Make-A-Wish website and in the findings from your Discovery Report first.</p><span class="tag auto">📌 <i>Illustrative: example proof points, not Make-A-Wish's real messages.</i></span><div class="hd auto"><span>Not like this</span><span></span><span>Like this</span></div><div class="mh-pr"><span class="c no" style="animation-delay:1.00s;--g:1.90s"><span class="q-strike" style="animation-delay:1.90s">"Make-A-Wish has helped millions of children."</span></span><span style="animation-delay:2.10s"><svg class="ar" viewBox="0 0 44 30" aria-hidden="true"><path d="M4 15 H36 M26 5 L38 15 L26 25" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="c yes" style="animation-delay:2.30s">"The network has granted more than 650,000 wishes since 1980." <i>(source linked)</i></span></div></section><section class="slide mh-pf" data-hand="4200"><svg class="mh-mini" viewBox="0 0 80 100" aria-hidden="true"><polygon class="p done" style="animation-delay:1.0s" points="4,40 40,6 76,40"/><rect class="p wip" style="animation-delay:1.0s" x="10" y="46" width="14" height="40"/><rect class="p wip" style="animation-delay:1.0s" x="33" y="46" width="14" height="18"/><rect class="p wip" style="animation-delay:1.0s" x="56" y="46" width="14" height="40"/><rect class="p" style="animation-delay:1.0s" x="30" y="68" width="20" height="26" rx="9"/><rect x="4" y="88" width="72" height="8" rx="2" fill="#FFF" stroke="#000" stroke-width="2.5"/></svg><span class="tag auto">📌 <i>Illustrative: example proof points, not Make-A-Wish's real messages.</i></span><div class="hd auto"><span>Not like this</span><span></span><span>Like this</span></div><div class="mh-pr"><span class="c no" style="animation-delay:0.60s;--g:1.50s"><span class="q-strike" style="animation-delay:1.50s">"Wishes change lives."</span></span><span style="animation-delay:1.70s"><svg class="ar" viewBox="0 0 44 30" aria-hidden="true"><path d="M4 15 H36 M26 5 L38 15 L26 25" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="c yes" style="animation-delay:1.90s">A family's own words, from a story already published with their consent</span></div><div class="mh-pr"><span class="c no" style="animation-delay:2.00s;--g:2.90s"><span class="q-strike" style="animation-delay:2.90s">A statistic from a blog post that doesn't say where it came from</span></span><span style="animation-delay:3.10s"><svg class="ar" viewBox="0 0 44 30" aria-hidden="true"><path d="M4 15 H36 M26 5 L38 15 L26 25" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="c yes" style="animation-delay:3.30s">The same kind of figure from your country's Make-A-Wish annual report, linked</span></div></section><section class="slide mh-pf mh-cl" data-hand="3000"><svg class="mh-mini" viewBox="0 0 80 100" aria-hidden="true"><polygon class="p done" style="animation-delay:1.8s" points="4,40 40,6 76,40"/><rect class="p new" style="animation-delay:1.8s" x="10" y="46" width="14" height="40"/><rect class="p new" style="animation-delay:1.8s" x="33" y="46" width="14" height="18"/><rect class="p new" style="animation-delay:1.8s" x="56" y="46" width="14" height="40"/><rect class="p" style="animation-delay:1.8s" x="30" y="68" width="20" height="26" rx="9"/><rect x="4" y="88" width="72" height="8" rx="2" fill="#FFF" stroke="#000" stroke-width="2.5"/></svg><p class="auto">"Wishes change lives" isn't wrong. <b>It's the claim, not the proof.</b> Proof is what lets a stranger believe it without taking your word for it.</p><p class="auto d3">And a real story stays the family's. Use only stories Make-A-Wish has already shared, and never make one up or fill in details it didn't give.</p></section><section class="slide mh-11" data-hand="3000"><svg class="mh-mini" viewBox="0 0 80 100" aria-hidden="true"><polygon class="p done" style="animation-delay:1.0s" points="4,40 40,6 76,40"/><rect class="p done" style="animation-delay:1.0s" x="10" y="46" width="14" height="40"/><rect class="p done" style="animation-delay:1.0s" x="33" y="46" width="14" height="18"/><rect class="p done" style="animation-delay:1.0s" x="56" y="46" width="14" height="40"/><rect class="p wip" style="animation-delay:1.0s" x="30" y="68" width="20" height="26" rx="9"/><rect x="4" y="88" width="72" height="8" rx="2" fill="#FFF" stroke="#000" stroke-width="2.5"/></svg><span class="title-card">One Ask, and It's Your Goal's</span><p class="auto d1">The <b>call to action</b>, or CTA, is the one thing your post asks people to do. Each goal's ask was on Know How a Campaign Goal Shapes Everything You Make, under "What you want people to do." Here they are as calls to action:</p><div class="mh-dr auto d2" aria-hidden="true"><span class="door"><i></i></span></div></section><section class="slide mh-12" data-hand="3200"><svg class="mh-mini" viewBox="0 0 80 100" aria-hidden="true"><polygon class="p done" style="animation-delay:1.0s" points="4,40 40,6 76,40"/><rect class="p done" style="animation-delay:1.0s" x="10" y="46" width="14" height="40"/><rect class="p done" style="animation-delay:1.0s" x="33" y="46" width="14" height="18"/><rect class="p done" style="animation-delay:1.0s" x="56" y="46" width="14" height="40"/><rect class="p wip" style="animation-delay:1.0s" x="30" y="68" width="20" height="26" rx="9"/><rect x="4" y="88" width="72" height="8" rx="2" fill="#FFF" stroke="#000" stroke-width="2.5"/></svg><span class="tag auto">📌 <i>Illustrative: example calls to action, not Make-A-Wish's real ones.</i></span><div class="mh-gt"><div class="hd auto d1"><b>Your goal</b><span>→</span><span>What you want people to do</span><span>→</span><span class="cta">A call to action that matches</span></div><div class="rw" style="animation-delay:0.9s"><b>Stop the scroll</b><span>Stop, and remember the name</span><span class="cta">"Follow Make-A-Wish [your country]"</span></div><div class="rw" style="animation-delay:1.3s"><b>Prove impact</b><span>Trust it enough to back it</span><span class="cta">"See what a wish takes: link in bio"</span></div><div class="rw" style="animation-delay:1.7s"><b>Tell the human story</b><span>Feel it, and share it</span><span class="cta">"Share her story"</span></div><div class="rw" style="animation-delay:2.1s"><b>Convert to action</b><span>Give</span><span class="cta">"Give to the next wish: link in bio"</span></div></div></section><section class="slide mh-pf" data-hand="3000"><svg class="mh-mini" viewBox="0 0 80 100" aria-hidden="true"><polygon class="p done" style="animation-delay:1.0s" points="4,40 40,6 76,40"/><rect class="p done" style="animation-delay:1.0s" x="10" y="46" width="14" height="40"/><rect class="p done" style="animation-delay:1.0s" x="33" y="46" width="14" height="18"/><rect class="p done" style="animation-delay:1.0s" x="56" y="46" width="14" height="40"/><rect class="p wip" style="animation-delay:1.0s" x="30" y="68" width="20" height="26" rx="9"/><rect x="4" y="88" width="72" height="8" rx="2" fill="#FFF" stroke="#000" stroke-width="2.5"/></svg><p class="stmt auto"><b>One ask per post.</b> Two asks split the reader's one second in half, and most people take neither.</p><span class="tag auto">📌 <i>Illustrative: example calls to action, not Make-A-Wish's real ones.</i></span><div class="hd auto"><span>Not like this</span><span></span><span>Like this</span></div><div class="mh-pr"><span class="c no" style="animation-delay:0.90s;--g:1.80s"><span class="q-strike" style="animation-delay:1.80s">"Donate, share and follow us!"</span></span><span style="animation-delay:2.00s"><svg class="ar" viewBox="0 0 44 30" aria-hidden="true"><path d="M4 15 H36 M26 5 L38 15 L26 25" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="c yes" style="animation-delay:2.20s">"Give to the next wish: link in bio."</span></div></section><section class="slide mh-pf" data-hand="4000"><svg class="mh-mini" viewBox="0 0 80 100" aria-hidden="true"><polygon class="p done" style="animation-delay:3.4s" points="4,40 40,6 76,40"/><rect class="p done" style="animation-delay:3.4s" x="10" y="46" width="14" height="40"/><rect class="p done" style="animation-delay:3.4s" x="33" y="46" width="14" height="18"/><rect class="p done" style="animation-delay:3.4s" x="56" y="46" width="14" height="40"/><rect class="p new" style="animation-delay:3.4s" x="30" y="68" width="20" height="26" rx="9"/><rect x="4" y="88" width="72" height="8" rx="2" fill="#FFF" stroke="#000" stroke-width="2.5"/></svg><span class="tag auto">📌 <i>Illustrative: example calls to action, not Make-A-Wish's real ones.</i></span><div class="hd auto"><span>Not like this</span><span></span><span>Like this</span></div><div class="mh-pr"><span class="c no" style="animation-delay:0.60s;--g:1.50s"><span class="q-strike" style="animation-delay:1.50s">"Learn more" (more about what? and then what?)</span></span><span style="animation-delay:1.70s"><svg class="ar" viewBox="0 0 44 30" aria-hidden="true"><path d="M4 15 H36 M26 5 L38 15 L26 25" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="c yes" style="animation-delay:1.90s">"See what a wish takes: link in bio."</span></div><div class="mh-pr"><span class="c no" style="animation-delay:2.00s;--g:2.90s"><span class="q-strike" style="animation-delay:2.90s">"Share her story" on a Convert to action campaign</span></span><span style="animation-delay:3.10s"><svg class="ar" viewBox="0 0 44 30" aria-hidden="true"><path d="M4 15 H36 M26 5 L38 15 L26 25" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="c yes" style="animation-delay:3.30s">The ask your goal needs: "Give to the next wish"</span></div></section><section class="slide mh-14" data-hand="3600"><div class="mh-hs"><div class="mh-rf"><svg viewBox="0 0 640 128" preserveAspectRatio="none" aria-hidden="true"><polygon points="8,124 320,6 632,124" fill="#0057B8" stroke="#000" stroke-width="5" stroke-linejoin="round"/></svg><span>Core message: one sentence they could repeat.</span></div><div class="mh-cols"><div class="pc" style="animation-delay:1.00s"><svg viewBox="0 0 60 60" style="height:34px;width:34px" aria-hidden="true"><circle cx="30" cy="30" r="25" fill="#E8F3FA" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="30" cy="30" rx="10" ry="25" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M5 30 H55 M9 17 H51 M9 43 H51" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><b>Proof point 1</b><span>source anyone can open</span></div><div class="pc" style="animation-delay:1.35s"><svg viewBox="0 0 60 60" style="height:34px;width:34px" aria-hidden="true"><circle cx="30" cy="30" r="25" fill="#E8F3FA" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="30" cy="30" rx="10" ry="25" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M5 30 H55 M9 17 H51 M9 43 H51" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><b>Proof point 2</b><span>source anyone can open</span></div><div class="pc" style="animation-delay:1.70s"><svg viewBox="0 0 60 60" style="height:34px;width:34px" aria-hidden="true"><circle cx="30" cy="30" r="25" fill="#E8F3FA" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="30" cy="30" rx="10" ry="25" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M5 30 H55 M9 17 H51 M9 43 H51" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><b>Proof point 3 (optional)</b><span>source anyone can open</span></div></div><div class="mh-base"></div><div class="mh-dor">Call to action: one ask, matched to your goal.</div></div><p class="stmt auto"><b>The core message is the roof, the proof points hold it up, and the call to action is the way in.</b></p></section>
+  <!-- forward arrow -->
+  <button class="fwd" id="fwd" type="button" aria-label="Next slide">
+    <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12 L19 12 M13 6 L19 12 L13 18" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+
+  <!-- pointing hand cue -->
+  <svg class="hand" id="hand" viewBox="0 0 58 64" aria-hidden="true"><path d="M22 6 c0-3.5 6-3.5 6 0 v22 l2-1 c0-3.5 6-3.5 6 0 v2 c0-3.5 6-3.5 6 0 v3 c0-3.5 6-3.5 6 0 v12 c0 10-6 16-15 16 h-5 c-6 0-9-3-12-8 l-8-13 c-2-3 2-6 5-3 l6 6 z" fill="#FFFFFF" stroke="#000" stroke-width="3" stroke-linejoin="round"/><line x1="28" y1="30" x2="28" y2="38" stroke="#000" stroke-width="2"/><line x1="36" y1="31" x2="36" y2="38" stroke="#000" stroke-width="2"/><line x1="44" y1="33" x2="44" y2="39" stroke="#000" stroke-width="2"/></svg>
+</div>
+
+<script>
+  document.querySelectorAll('.tabset').forEach(ts => {
+    const tabs = [...ts.querySelectorAll('.tab3')], panes = [...ts.querySelectorAll('.pane3')];
+    tabs.forEach((t, i) => t.addEventListener('click', () => { tabs.forEach((x, k) => x.setAttribute('aria-selected', k === i ? 'true' : 'false')); panes.forEach((p, k) => p.classList.toggle('on', k === i)); }));
+  });
+  document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', () => {
+    const t = document.getElementById(b.dataset.copy).textContent.trim().replace(/^"|"$/g, '');
+    const done = () => { b.setAttribute('aria-pressed', 'true'); b.textContent = '✓ Copied'; setTimeout(() => { b.setAttribute('aria-pressed', 'false'); b.textContent = '⧉ Copy prompt'; }, 1800); };
+    const fallback = () => { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove(); done(); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
+  }));
+
+  window.W = Object.assign(window.W || {}, { onSlide: () => closePops() });
+  function closePops() {
+    document.querySelectorAll('.hbtn[data-pop]').forEach(b => { b.setAttribute('aria-expanded', 'false'); document.getElementById(b.dataset.pop).classList.remove('show'); });
+  }
+  document.querySelectorAll('.hbtn[data-pop]').forEach(b => b.addEventListener('click', () => {
+    const open = b.getAttribute('aria-expanded') === 'true';
+    closePops();
+    if (!open) { b.setAttribute('aria-expanded', 'true'); document.getElementById(b.dataset.pop).classList.add('show'); }
+  }));
+
+  // Fill the whole embed: scale so the canvas is at least 800x600, then stretch it to the embed's shape
+  const canvas = document.getElementById('canvas');
+  function fit() {
+    const w = window.innerWidth, h = window.innerHeight;
+    const scale = Math.min(w / 800, h / 600);
+    canvas.style.width = (w / scale) + 'px';
+    canvas.style.height = (h / scale) + 'px';
+    canvas.style.transform = `scale(${scale})`;
+    placeHand();
+  }
+  const W = window.W || {};
+  const slides = [...document.querySelectorAll('.slide')];
+  document.getElementById('dots').innerHTML = slides.map(() => '<span class="dot"></span>').join('');
+  const dots = [...document.querySelectorAll('.dot')];
+  const fwd = document.getElementById('fwd'), back = document.getElementById('back'), hand = document.getElementById('hand');
+  let current = 0, handTimer;
+
+  const gateOf = s => s.dataset.gate ? s.querySelector(s.dataset.gate) : null;
+  const locked = s => !!s.dataset.gate && !s.classList.contains('opened');
+  // until a gate is tapped the hand points at it; otherwise it points at the forward arrow
+  function placeHand() {
+    const s = slides[current], g = locked(s) ? gateOf(s) : null;
+    hand.classList.toggle('on-gate', !!g);
+    if (g) {
+      const c = canvas.getBoundingClientRect(), r = g.getBoundingClientRect(), k = c.width / canvas.offsetWidth;
+      hand.style.left = ((r.left + r.width * 0.65 - c.left) / k) + 'px';
+      hand.style.top = ((r.top + r.height * 0.55 - c.top) / k) + 'px';
+    } else { hand.style.left = ''; hand.style.top = ''; }
+  }
+  function showFwd(delay) {
+    const s = slides[current];
+    fwd.classList.toggle('hidden', current === slides.length - 1 || locked(s));
+    hand.style.opacity = 0;
+    clearTimeout(handTimer);
+    if (current < slides.length - 1 || locked(s)) handTimer = setTimeout(() => { placeHand(); hand.style.opacity = 1; }, delay != null ? delay : +(s.dataset.hand || 2600));
+  }
+  function go(to) {
+    slides.forEach((s, i) => s.classList.toggle('active', i === to));
+    current = to;
+    dots.forEach((d, i) => d.className = 'dot' + (i < current ? ' done' : i === current ? ' now' : ''));
+    back.classList.toggle('hidden', current === 0);
+    // load a clip only on its slide, and unload it when leaving so it stops playing
+    document.querySelectorAll('iframe[data-src]').forEach(f => {
+      const on = f.closest('.slide') === slides[current];
+      if (on && !f.getAttribute('src')) f.src = f.dataset.src; else if (!on && f.getAttribute('src')) f.removeAttribute('src');
+    });
+    if (W.onSlide) W.onSlide(current, slides[current]);
+    showFwd();
+  }
+  slides.forEach(s => {
+    const g = gateOf(s); if (!g) return;
+    g.addEventListener('click', () => {
+      if (s.classList.contains('opened')) return;
+      s.classList.add('opened');
+      if (W.onOpen) W.onOpen(s);
+      showFwd(+(s.dataset.after || 1600));
+    });
+  });
+  fwd.addEventListener('click', () => { if (current < slides.length - 1) go(current + 1); });
+  back.addEventListener('click', () => { if (current > 0) go(current - 1); });
+  document.getElementById('restart').addEventListener('click', () => { slides.forEach(s => s.classList.remove('opened')); if (W.onRestart) W.onRestart(); go(0); });
+  window.addEventListener('resize', fit);
+  // preview helper: #N opens slide N; add "open" (e.g. #4open) to show a gated slide already opened
+  const start = parseInt(location.hash.slice(1), 10);
+  const target = start >= 1 && start <= slides.length ? start - 1 : 0;
+  if (location.hash.includes('open')) { slides[target].classList.add('opened'); if (W.onOpen) W.onOpen(slides[target]); }
+  go(target);
+  fit();
+</script>
+</body>
+</html>
